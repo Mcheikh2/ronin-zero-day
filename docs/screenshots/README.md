@@ -1,13 +1,20 @@
 # Screenshots
 
-All 14 frames are captures of the running game: Godot 4.5.1, Compatibility renderer, a 1600x900 window on
-Windows 11. Each was taken on 2026-12-25 from the code of commit `4bf703a`. They were made by the capture
-tour, `src/ui/tour.gd`, with the studio's capture addon `addons/ronin_capture/`. Every PNG was opened and
-checked by eye after the run: none is blank, black, half drawn or a placeholder.
+There are 14 frames from the builder's capture tour (01 to 14) and four from the independent review
+(`review-*.png`, at the end of this page). The 14 tour frames are captures of the running game: Godot
+4.5.1, Compatibility renderer, a 1600x900 window on Windows 11. Each was taken on 2026-12-25 from the code
+of commit `4bf703a`. They were made by the capture tour, `src/ui/tour.gd`, with the studio's capture
+addon `addons/ronin_capture/`. Every PNG was opened and checked by eye after the run: none is blank,
+black, half drawn or a placeholder.
 
 The game code changed in two places after `4bf703a`, and neither shows in these frames. The editor now
 says "Imported" after a paste (the tour never imports), and a transparent control in each sheet's resize
 corner makes the corner work (D-17 in `docs/DECISIONS.md`); it draws nothing.
+
+The review's fixes in 0.1.1 (R-01 to R-06 in `docs/DECISIONS.md`) change none of these 14 frames except
+one detail: `02-title.png` shows "v0.1.0" in its bottom line, where the game now says "v0.1.1". The review
+ran the capture tour again on the fixed code (before the version number changed): 14 shots, 0 problems,
+ending `zero_day`, Lead Examiner, 540 xp, the same as here.
 
 ## How they were made
 
@@ -62,3 +69,28 @@ so it never touches a player's saves, settings or missions. The run's output is 
 | Mail with a branching choice | 04 |
 | Mission editor | 11 |
 | Debrief with a reputation change | 09 (and the career's total in 14) |
+
+## Review frames (independent review, wave 2)
+
+Four captures made by the independent review on 2026-12-25 from commit `e0871e3` (version 0.1.1), Godot
+4.5.1, Compatibility renderer, Windows 11. They were made by `tests/review_tour.gd`, which drives the real
+screens in a window, mostly with key events (commands are typed into the terminal key by key, buttons are
+given the keyboard and pressed with Enter), and checks each step: 36 checks, 0 failed. The log is
+[`docs/logs/review-tour-2026-12-25.txt`](../logs/review-tour-2026-12-25.txt). The tour uses its own emptied
+storage profile, `user://profiles/review/`, and ends by pressing "Save and quit the game" in the pause
+menu. Every PNG was opened and checked by eye.
+
+From the project folder, with the studio's helpers loaded (`source "$RONIN_ROOT/tools/env.sh"`):
+
+```sh
+bash "$GODOT_ISO" --path . -s res://tests/review_tour.gd -- --out="<absolute path of docs/screenshots>"
+```
+
+With a plain Godot 4.5.1: `godot --path . -s res://tests/review_tour.gd -- --out=<absolute folder>`.
+
+| File | What it shows |
+|---|---|
+| <img src="review-terminal-refusal.png" width="320" alt="review-terminal-refusal.png"> `review-terminal-refusal.png` | 1600x900. The first case's terminal after four typed commands: a file with a 64-letter name written into the home folder; `find ~ -name '*a*a*a*a*a*a*ab'` answered at once (2.9 ms; 3.5 s before fix R-01); `report answer q_who 99` refused in red, "'q_who' is a choice: answer with its number, 1 to 4, or the text of an option" (R-04); `report answer q_who 1` stored as the option's text. |
+| <img src="review-load-notice.png" width="320" alt="review-load-notice.png"> `review-load-notice.png` | 1600x900. Continue after a practice case from the editor was retitled while open: the career loads (Trainee, 70 xp, The Flour Invoice solved) and the red notice says the practice case was set aside and why (R-03). Before the fix this autosave, and the slot saved beside it, were refused. The three toasts above it are from the seconds before. |
+| <img src="review-130-percent-720p.png" width="320" alt="review-130-percent-720p.png"> `review-130-percent-720p.png` | A real 1280x720 window at interface size 130 %, set through the settings calls: Low Tide open with the terminal, mail, report and evidence sheets. The review's check found no button or text field outside the window. |
+| <img src="review-settings-130-percent.png" width="320" alt="review-settings-130-percent.png"> `review-settings-130-percent.png` | The settings sheet at 130 % in the 1280x720 window, opened from the pause menu with the keyboard; it shows the resolution and interface size just chosen, and every control fits. |

@@ -1,10 +1,17 @@
 # Status: Ronin: Zero Day (G07)
 
-**Playable slice, version 0.1.0, 2026-12-25.** The game runs from source with Godot 4.5.1. It has five
-campaign cases, a full career with reputation, ranks and endings, a mission editor, saves and settings.
-The whole first case was played by keyboard and mouse events in a test. The capture tour plays the whole
-career through the same calls the screens make. No person has playtested it yet, and no exported
-executable exists, because the export templates are not installed.
+**Playable slice, version 0.1.1, 2026-12-25; independently reviewed: verified with issues.** The game
+runs from source with Godot 4.5.1. It has five campaign cases, a full career with reputation, ranks and
+endings, a mission editor, saves and settings. The whole first case was played by keyboard and mouse
+events in a test. The capture tour plays the whole career through the same calls the screens make. No
+person has playtested it yet, and no exported executable exists, because the export templates are not
+installed.
+
+The independent review (verify agent, wave 2, `VERIFICATION.md`) reproduced the builder's claims from a
+fresh clone and found five defects, all fixed in 0.1.1 with tests that fail on 0.1.0 where a test can
+show it: a `find` pattern that froze the game, deep JSON that broke the script engine, a save flow that
+locked a career away, a typed choice answer that became a hidden wrongful accusation, and a miscount in
+the last brief. The open issues it lists are of low severity, apart from the missing human playtest.
 
 ## Done
 
@@ -19,11 +26,14 @@ executable exists, because the export templates are not installed.
 - Persistence: versioned atomic saves with a backup and refusals, `user://settings.cfg`, user missions,
   and a separate profile for the capture tour.
 - Sound synthesised in code and measured.
-- Tests: 14 suites, 102 tests, 1550 checks, all passing (`tests/last-run.txt`).
+- Tests: 14 suites, 107 tests, 1602 checks, all passing (`tests/last-run.txt`).
 - Capture tour: 14 screenshots at 1600x900, frame-time measurements (`docs/PERFORMANCE.md`).
 - The open-source package: README, licences, notices, contributing, code of conduct, security,
   changelog, roadmap, architecture, docs, GitHub templates and a CI workflow (written, never run).
-- Release: a source archive in `builds/ronin-zero-day/` (see `docs/VERIFICATION.md`).
+- Release: a source archive of 0.1.1 in `builds/ronin-zero-day/` (see `VERIFICATION.md`, and
+  `docs/VERIFICATION.md` for the builder's record of 0.1.0).
+- Independent review: `VERIFICATION.md`, fixes R-01 to R-06 in `docs/DECISIONS.md`, four review
+  screenshots and the windowed review tour `tests/review_tour.gd`.
 
 ## Not done
 

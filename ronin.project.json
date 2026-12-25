@@ -12,10 +12,10 @@
   "license": "MIT (code) + CC BY 4.0 (assets)",
   "roles": ["Godot engineer", "Narrative designer", "Puzzle designer", "Defensive security educator"],
   "status": "playable-slice",
-  "status_note": "Version 0.1.0, runs from source with Godot 4.5.1. Five campaign cases, a full career with reputation, ranks, offers, six endings and dismissal, a mission editor, saves and settings. The first case was played to its debrief by keyboard and mouse events alone in a test, and the capture tour plays the whole career through the screens' calls. 102 of 102 tests pass, also in a fresh clone, which launched windowed without errors (docs/VERIFICATION.md). Not yet playtested by people; no exported executables because the export templates are not installed.",
+  "status_note": "Version 0.1.1, runs from source with Godot 4.5.1. Five campaign cases, a full career with reputation, ranks, offers, six endings and dismissal, a mission editor, saves and settings. 107 of 107 tests pass. Independently reviewed on 2026-12-25 (VERIFICATION.md): the builder's claims reproduced from a fresh clone (102 of 102 tests, windowed launch, capture tour, 14 real screenshots); the review found and fixed five defects (a find pattern that froze the game, deep JSON that broke the script engine, a save flow that locked a career away, a typed choice answer that became a hidden wrongful accusation, a miscount in the last brief) and corrected the claim that edited saves are refused. Not yet playtested by people; no exported executables because the export templates are not installed.",
   "working": [
     "QUIRE/OS desk: boot screen, title, eight movable sheets (terminal, mail and chat, evidence, timeline, report, cases, editor, field guide), status strip with case clock and deadline, toasts, e-ink refresh flash (tests/test_ui.gd, capture tour, screenshots 01-14)",
-    "qsh terminal: 31 commands with pipes, redirection into home, history and Tab completion, each on fixture trees with normal and hostile arguments (tests/test_shell.gd, tests/test_isolation.gd)",
+    "qsh terminal: 31 commands with pipes, redirection into home, history and Tab completion, each on fixture trees with normal and hostile arguments; find -name in linear time (tests/test_shell.gd, tests/test_isolation.gd, tests/test_text_ciphers.gd)",
     "Simulated file system per host: paths, owners, modification and change times, volatile files that expire on the case clock, content hashes (tests/test_vfs.gd, tests/test_shell.gd)",
     "Fictional networks: net, connect and disconnect with scope (in, consent, out) and consent granted by a reply; documentation-only addresses and .example domains checked in every case (tests/test_shell.gd, tests/test_missions.gd)",
     "Five investigation cases built from JSON on any seed; each walkthrough solves its case on six seeds, tags every evidence item and scores 100 (tests/test_missions.gd)",
@@ -23,19 +23,20 @@
     "Digital evidence: tagging with SHA-256 and case time, the evidence board under WHO/HOW/WHAT, the timeline (tests/test_shell.gd, screenshots 06 and 07)",
     "Character communications: mail and chat that arrive on the case clock, replies with numbered choices by key or click (tests/test_branching.gd, tests/test_ui.gd)",
     "Branching: replies change evidence, events and outcomes in every case; the deadline files the report (11 tests in tests/test_branching.gd)",
-    "Report scored against the case's checks; a wrong accusation fails every case; an unanswered accusation is not wrongful (tests/test_missions.gd)",
+    "Report scored against the case's checks; a wrong accusation fails every case; an unanswered accusation is not wrongful; a choice question takes only its options (tests/test_missions.gd)",
     "Reputation with clients, the city and the press, clamped; experience and four ranks; offers gated by both; six endings for the final case; dismissal after two failures (tests/test_campaign.gd, tests/test_autoplay.gd)",
     "Mission editor: new draft or template, hosts and files, mail, evidence, questions, walkthrough, JSON import and export; validation on three seeds with the walkthrough; save to the user folder; play as practice (tests/test_editor.gd, tests/test_ui.gd)",
     "Example user case examples/ex_regatta_board.json validates, imports through the editor screen and plays to its best outcome (tests/test_editor.gd, tests/test_ui.gd)",
-    "Saves: autosave and three slots, versioned JSON with checksum, atomic write with backup, refusal of damaged, truncated, wrong-typed, edited, newer and non-UTF-8 files, load from backup (tests/test_save_load.gd, tests/test_ui.gd)",
+    "Saves: autosave and three slots, versioned JSON with a checksum against damage, atomic write with backup, refusal of damaged, truncated, wrong-typed, newer and non-UTF-8 files and of open cases that do not replay, load from backup; an open case whose mission changed or is gone is set aside with a notice and the career loads (tests/test_save_load.gd, tests/test_ui.gd, tests/review_tour.gd)",
     "Settings persisted to user://settings.cfg by our own INI reader; hostile values fall back to defaults (tests/test_save_load.gd, tests/test_ui.gd)",
     "Determinism: same seed and actions give the same case; save and reload after every step continues identically; the simulation uses no clock or unseeded randomness (tests/test_determinism.gd)",
     "Main menu, pause on Esc, keyboard shortcuts for every sheet, mouse use; the first case played to its debrief by input events alone (tests/test_ui.gd)",
+    "A real window resized to 1280x720 with the interface at 130 %: no button or field outside it; 'Save and quit the game' writes the autosave and exits (tests/review_tour.gd, docs/screenshots/review-*.png)",
     "Sheets dragged by their title strip and resized from their corner grip by mouse events alone (tests/test_ui.gd; the resize corner was broken until this test found it, see docs/DECISIONS.md D-17)",
     "Tutorial: Ines's notes follow the first case step by step and can be turned off (tests/test_missions.gd, tests/test_ui.gd, screenshots 03-05)",
     "Failure and victory: wrongful accusation, deadline, dismissal, six endings (tests/test_branching.gd, tests/test_campaign.gd, screenshot 14)",
     "Autoplay of the first case with typed commands; a whole campaign to the zero_day ending (tests/test_autoplay.gd)",
-    "Isolation: a scan of every game script for process, network, dynamic-code and file APIs; 2088 hostile commands with 0 leaks; hostile mission data refused or neutralised (tests/test_isolation.gd)",
+    "Isolation: a scan of every game script for process, network, dynamic-code and file APIs; 2088 hostile commands with 0 leaks; hostile mission data refused or neutralised; JSON nested more than 64 levels refused (tests/test_isolation.gd)",
     "Synthesised sound effects and music loop checked in numbers: peak, RMS, DC, clicks, loop seam, determinism, 16-bit conversion (tests/test_audio.gd, docs/AUDIO.md)",
     "Capture tour at 1600x900 windowed: 14 screenshots, frame-time and action-time measurements (docs/screenshots/README.md, docs/PERFORMANCE.md)"
   ],
@@ -44,9 +45,8 @@
     "A playtest with people"
   ],
   "untested": [
-    "Fullscreen and resolution changes on a real window (stored and checked headless, never applied on screen)",
-    "Interface sizes other than 100 % looked at on screen (the scale factor is checked in a test)",
-    "The 'Save and quit the game' button",
+    "Fullscreen on a real window (a windowed 1280x720 was applied and checked by the review tour)",
+    "Interface sizes 90 % and 115 % on screen (130 % at 1280x720 was checked by the review tour; 100 % in every capture)",
     "Linux and macOS: the CI workflow is written but has never run",
     "Any Windows machine other than the build machine",
     "The sound as heard by a person: it was checked in numbers only"
@@ -57,9 +57,11 @@
     "Keyboard and mouse only: no gamepad; no screen-reader support, and the drawn parts have no text descriptions",
     "English only",
     "Five campaign cases; cases made in the editor are practice only and never change the career",
-    "Performance measured on one fast Windows machine; one frame of about 28 ms was seen while typing on that busy machine, cause not investigated",
+    "Performance measured on one fast Windows machine. Printing about 2,000 lines in one command costs one frame of 26 to 46 ms (the terminal appends line by line); a typing frame of about 28 ms was seen once on the busy machine",
     "Loudness measured as RMS and peak, not LUFS",
-    "Settings are written atomically but without a backup (saves and user missions keep one)"
+    "Settings are written atomically but without a backup (saves and user missions keep one)",
+    "The save checksum catches damage, not deliberate edits: anyone can recompute it, so an in-range hand edit (for example more experience) loads",
+    "qsh is a small subset: grep -E has no groups, and an empty pattern matches nothing"
   ],
   "dependencies": ["Godot 4.5.1 standard build (not bundled)", "Space Mono and Literata fonts, bundled (SIL OFL 1.1)"],
   "install": "godot --headless --path . --import   (Godot 4.5.1 standard build, run once in the project folder after cloning or unzipping)",
@@ -68,13 +70,13 @@
   "build": {
     "ran": true,
     "ok": true,
-    "command": "git archive --format=zip --prefix=ronin-zero-day-0.1.0/ -o \"../../builds/ronin-zero-day/ronin-zero-day-0.1.0-source.zip\" HEAD   (run in games/ronin-zero-day; a source archive: Godot export templates are not installed, so no executable was exported)",
-    "artifact": "builds/ronin-zero-day/ronin-zero-day-0.1.0-source.zip",
+    "command": "git archive --format=zip --prefix=ronin-zero-day-0.1.1/ -o \"../../builds/ronin-zero-day/ronin-zero-day-0.1.1-source.zip\" HEAD   (run in games/ronin-zero-day; a source archive: Godot export templates are not installed, so no executable was exported)",
+    "artifact": "builds/ronin-zero-day/ronin-zero-day-0.1.1-source.zip",
     "date": "2026-12-25"
   },
   "tests": {
     "ran": true,
-    "passed": 102,
+    "passed": 107,
     "failed": 0,
     "skipped": 0,
     "command": "bash \"$GODOT_ISO\" --headless --path . -s res://tests/run_tests.gd > tests/last-run.txt 2>&1   (the studio's isolation wrapper around Godot 4.5.1; plain form: godot --headless --path . -s res://tests/run_tests.gd)",
@@ -95,7 +97,11 @@
     { "file": "docs/screenshots/11-editor.png", "caption": "Mission editor: a new draft validated on seeds 1, 2 and 3 with its six-step walkthrough", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" },
     { "file": "docs/screenshots/12-pause.png", "caption": "Pause menu on Esc: resume, save, load, settings, field guide, save and quit", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" },
     { "file": "docs/screenshots/13-settings.png", "caption": "Settings: volumes, window mode, resolution, interface size, refresh flash and tutorial notes, saved to settings.cfg", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" },
-    { "file": "docs/screenshots/14-ending.png", "caption": "The Zero Day ending after the whole career: five cases at 100/100, Lead Examiner, 540 xp, reputation totals", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" }
+    { "file": "docs/screenshots/14-ending.png", "caption": "The Zero Day ending after the whole career: five cases at 100/100, Lead Examiner, 540 xp, reputation totals", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" },
+    { "file": "docs/screenshots/review-terminal-refusal.png", "caption": "Review: typed commands in the first case; a find that took 3.5 s before the fix answers at once, and a choice answer that is not an option is refused", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . -s res://tests/review_tour.gd -- --out=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" },
+    { "file": "docs/screenshots/review-load-notice.png", "caption": "Review: Continue after a practice case was changed in the editor; the career loads and a red notice says the case was set aside", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . -s res://tests/review_tour.gd -- --out=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" },
+    { "file": "docs/screenshots/review-130-percent-720p.png", "caption": "Review: a 1280x720 window at interface size 130 % with four sheets open; nothing outside the window", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . -s res://tests/review_tour.gd -- --out=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" },
+    { "file": "docs/screenshots/review-settings-130-percent.png", "caption": "Review: the settings sheet at 130 % in the 1280x720 window, opened from the pause menu with the keyboard", "kind": "godot", "command": "bash \"$GODOT_ISO\" --path . -s res://tests/review_tour.gd -- --out=\"$RONIN_ROOT_WIN\\\\games\\\\ronin-zero-day\\\\docs\\\\screenshots\"" }
   ],
   "performance": [
     { "metric": "Frame interval, desk idle with five sheets (mean / p95 / max)", "value": "5.54 / 5.96 / 6.48 ms (vsync at about 180 Hz)", "method": "Capture tour _measure: 240 frames between SceneTree.process_frame signals, 1600x900 windowed, Compatibility renderer, RTX 5070 Ti, Ryzen 9 7900X, shared machine; run 3 in docs/logs/capture-tour-2026-12-25.txt", "date": "2026-12-25" },
@@ -104,7 +110,9 @@
     { "metric": "One player action, simulation only (mean / p95 / max)", "value": "0.22 / 0.45 / 0.88 ms over 198 actions", "method": "Main.act times Session.act for every action of the capture tour's career (run 3)", "date": "2026-12-25" },
     { "metric": "Case build time", "value": "0.97 to 5.86 ms per case (1.87 to 10.92 ms in a run seven minutes earlier on a busier machine)", "method": "tests/test_missions.gd test_case_build_time: mean of 20 builds per bundled case (seeds 0-19), headless", "date": "2026-12-25" },
     { "metric": "Music loop render at start-up", "value": "273 ms for 16 s at 11 025 Hz", "method": "tests/test_audio.gd test_music_loop_is_seamless, headless", "date": "2026-12-25" },
-    { "metric": "Full test suite", "value": "15.8 s for 102 tests and 1550 checks (18.7 s in a run seven minutes earlier on a busier machine)", "method": "tests/run_tests.gd headless, tests/last-run.txt", "date": "2026-12-25" }
+    { "metric": "Full test suite", "value": "16.6 s for 107 tests and 1602 checks (21.6 s in a second run on the busy machine)", "method": "tests/run_tests.gd headless, tests/last-run.txt", "date": "2026-12-25" },
+    { "metric": "find -name with a pathological pattern", "value": "2.9 ms for \"*a\" seven times then \"b\" on a 64-letter name (3,531 ms in 0.1.0, about ten times longer per further star)", "method": "tests/review_tour.gd, time from Enter to output in the window; 0.1.0 measured headless by the review's probe", "date": "2026-12-25" },
+    { "metric": "Printing 2,000 lines in the terminal", "value": "one frame of 26, 41 and 46 ms in three runs, then about 5.7 ms", "method": "tests/review_tour.gd: cat of the mail server log eight times, time from Enter to output and the next 10 frame intervals, 1600x900 window", "date": "2026-12-25" }
   ],
   "blockers": [],
   "next_milestones": [
@@ -114,6 +122,20 @@
     "Gamepad and screen-reader passes",
     "More cases written with the editor, and importing case files from a file picker"
   ],
-  "review": { "verdict": "not reviewed", "by": "", "date": "", "open_issues": [] },
+  "review": {
+    "verdict": "verified-with-issues",
+    "by": "verify agent, wave 2",
+    "date": "2026-12-25",
+    "open_issues": [
+      "medium: no human playtest; difficulty and how readable the clues are for players are unchecked",
+      "low: printing about 2,000 lines in one command costs one frame of 26 to 46 ms",
+      "low: the save checksum is not tamper-proof; an in-range hand edit (for example 500 xp) loads (documented)",
+      "low: qsh differs from real tools: grep -E has no groups and splits on an escaped |; an empty pattern matches nothing",
+      "low: cosmetic: evidence card paths cut off, ls -l owner column misaligned for maint-shared, net role cut at 22 characters, mixed case in the ending's reputation line, toasts can cover part of a sheet",
+      "low: 0.1.0 saves: an open Zero Day case is set aside on load; an open case holding a typed non-option choice answer is refused as damaged",
+      "low: settings are written without a backup",
+      "low: not exercised: fullscreen, interface sizes 90 % and 115 %, Linux and macOS, other Windows machines; no exported executables"
+    ]
+  },
   "updated": "2026-12-25"
 }

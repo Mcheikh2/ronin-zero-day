@@ -95,7 +95,7 @@ is most likely the machine's load, not the game.
 | Six walkthroughs of a case (six seeds, built and played) | m1 28.1 ms, m2 32.3 ms, m3 47.0 ms, m4 30.6 ms, m5 17.8 ms |
 | Save, encode, decode and reload after every step of two whole cases (m2, m4) | 3838 ms for the test |
 | Render the 16-second music loop at 11 025 Hz | 273 ms (once, at start-up) |
-| Whole suite, 102 tests, 1550 checks | 15.8 s |
+| Whole suite, 102 tests, 1550 checks | 15.8 s (0.1.1 with the review's tests: 107 tests, 1602 checks, 16.6 s) |
 
 A run seven minutes earlier, on the same code except for one test and the resize corner (D-17), was
 slower. Its case builds and walkthroughs took about twice as long (for example the m3 build 10.92 ms and
@@ -112,6 +112,11 @@ busier. Read these numbers as this machine's range, not as fixed costs.
   1 and 2 had maxima of 12.78 and 13.91 ms in the same window. The cause was not investigated. Two
   candidates: re-laying out the terminal's rich text after a long output (`help`, `mail`), or the
   machine's load. The p95 stayed at 3.3 to 6.2 ms.
+- **Long output, measured by the review.** `tests/review_tour.gd` printed 2,000 lines in one command
+  (`cat` of the mail server log eight times) in a 1600x900 window: the frame that runs the command took
+  26, 41 and 46 ms in three runs, and the following frames were back at about 5.7 ms. `pwd` took 2 to
+  4 ms. The terminal appends and trims its rich text one line at a time (`TerminalApp._print_line`), so
+  this is the first candidate above; batching the lines of one result would likely remove it.
 - The 44.67 ms frame interval in run 2's idle window came with a scene CPU max of 0.77 ms and a render
   CPU max of 2.43 ms. That frame was waiting on something outside the game's own work, so it is most
   likely the shared machine.

@@ -79,8 +79,8 @@ that checks them. This is from a survey of 2026-12-25; the reasons for each desi
 </tr>
 </table>
 
-All 14 captures, with what each shows and the command that made them, are in
-[docs/screenshots/README.md](docs/screenshots/README.md).
+All 14 captures and the four made by the independent review, with what each shows and the command that
+made them, are in [docs/screenshots/README.md](docs/screenshots/README.md).
 
 ## Features
 
@@ -193,9 +193,10 @@ godot --headless --path . -s res://tests/run_tests.gd -- --only=shell,missions  
 ```
 
 The exit code is 0 when every test passes and 1 otherwise. Any engine error or warning printed during a
-test fails it. Last full run, 2026-12-25 on Windows 11: **102 passed, 0 failed, 1550 checks, 15.8 s**.
-The output is in [tests/last-run.txt](tests/last-run.txt). Everything else that was checked (a fresh clone,
-mutation checks, the release archive) is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+test fails it. Last full run, 2026-12-25 on Windows 11: **107 passed, 0 failed, 1602 checks, 16.6 s**.
+The output is in [tests/last-run.txt](tests/last-run.txt). The builder's checks of 0.1.0 (a fresh clone,
+mutation checks, the release archive) are in [docs/VERIFICATION.md](docs/VERIFICATION.md); the independent
+review of 0.1.1, with its own fresh clone, probes and windowed tour, is in [VERIFICATION.md](VERIFICATION.md).
 
 The 14 suites cover text and ciphers, the virtual file system, every shell command on fixture trees, the
 isolation scan, missions (their solutions, evidence, wrong accusations, fictional addresses), branching,

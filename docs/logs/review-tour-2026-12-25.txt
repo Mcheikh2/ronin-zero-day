@@ -1,0 +1,44 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.40 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5070 Ti
+
+[review] Ronin: Zero Day review tour, Godot 4.5.1-stable (official), window (1600, 900)
+[review] ok    storage switched to the emptied review profile
+[review] ok    a new career opens The Flour Invoice
+[review] ok    the terminal prompt has the keyboard for: pwd > ~/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+[review] ok    the terminal prompt has the keyboard for: find ~ -name '*a*a*a*a*a*a*ab'
+[review] ok    find with seven stars on a 64-letter name: 3.4 ms (3.5 s before the fix)
+[review] ok    the terminal prompt has the keyboard for: report answer q_who 99
+[review] ok    'report answer q_who 99' is refused, nothing recorded
+[review] ok    the terminal prompt has the keyboard for: report answer q_who 1
+[review] ok    'report answer q_who 1' records the first option's text
+[review] ok    screenshot review-terminal-refusal.png (1600x900)
+[review] ok    the terminal prompt has the keyboard for: connect mail.pell
+[review] ok    the terminal prompt has the keyboard for: pwd
+[review] ok    the terminal prompt has the keyboard for: cat /var/log/mail.log /var/log/mail.log /var/log/mail.log /v
+[review] note  'pwd': Enter took 3.5 ms, worst of the next 10 frames 5.7 ms
+[review] note  'cat' x8 (2,000 lines): Enter took 45.5 ms, worst of the next 10 frames 5.7 ms, 1600 paragraphs kept
+[review] ok    the scrollback stays within 1600 paragraphs
+[review] ok    filing the report opens the debrief
+[review] ok    the career has 70 xp after the first case
+[review] ok    the editor imports a starter case
+[review] ok    Play saves it and opens it as practice
+[review] ok    the terminal prompt has the keyboard for: net
+[review] ok    the case is retitled and saved again while its practice is open
+[review] ok    the career is saved to slot 1
+[review] ok    Save and quit to title shows the title
+[review] ok    button 'Continue' is on screen
+[review] ok    Continue loads the autosave (it was refused before the fix)
+[review] ok    the career is back with its 70 xp; the practice case is set aside
+[review] ok    the notice says why: the case 'Review Lab, retitled' changed since this save was made, so it was set aside; you can take it again from Cases
+[review] ok    screenshot review-load-notice.png (1600x900)
+[review] ok    resolution 1280x720 accepted
+[review] ok    interface size 130 % accepted
+[review] note  window now (1280, 720), visible area [P: (0.0, 0.0), S: (1230.769, 692.3077)]
+[review] ok    Low Tide opens from the career
+[review] ok    130 % at 1280x720: no button or field outside the window
+[review] ok    screenshot review-130-percent-720p.png (1280x720)
+[review] ok    button 'Settings' is on screen
+[review] ok    130 % at 1280x720, settings sheet: nothing outside the window
+[review] ok    screenshot review-settings-130-percent.png (1280x720)
+[review] ok    the pause menu offers 'Save and quit the game'
+[review] 36 checks passed, 0 failed; pressing 'Save and quit the game'

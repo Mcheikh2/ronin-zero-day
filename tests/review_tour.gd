@@ -225,11 +225,20 @@ func _run() -> void:
 	await _frames(3)
 
 	# 5. Save and quit the game from the pause menu: the autosave is written and the process exits.
-	print("[review] %d checks passed, %d failed" % [passed, failed])
-	if not (main.top_overlay() is Control and _find_button(root, "Save and quit the game") != null):
+	# Nothing awaits after Enter, so no coroutine of this script is left hanging when the tree quits.
+	var quit_btn := _find_button(root, "Save and quit the game")
+	if quit_btn == null:
 		_key(KEY_ESCAPE)
 		await _frames(3)
-	await _press("Save and quit the game")
-	await _frames(30)
-	print("[review] FAIL  the game did not quit")
-	quit(1)
+		quit_btn = _find_button(root, "Save and quit the game")
+	_check(quit_btn != null, "the pause menu offers 'Save and quit the game'")
+	print("[review] %d checks passed, %d failed; pressing 'Save and quit the game'" % [passed, failed])
+	if quit_btn == null:
+		quit(1)
+		return
+	quit_btn.grab_focus()
+	await _frames(1)
+	create_timer(5.0).timeout.connect(func() -> void:
+		print("[review] FAIL  the game did not quit")
+		quit(1))
+	_key(KEY_ENTER)
