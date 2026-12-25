@@ -264,3 +264,16 @@ func test_command_costs_move_the_clock() -> void:
 	t.eq(cs.clock, c0 + 5, "connect costs 5")
 	H.run(cs, "grep x /etc/app.conf | sort")
 	t.eq(cs.clock, c0 + 7, "each command in a pipe costs its time")
+
+
+## find -name used String.match, which backtracks exponentially: with a 64-letter file name in the home
+## folder, "*a" seven times then "b" took 3.5 s and each more star about ten times longer (review).
+func test_find_name_pattern_cannot_stall_the_game() -> void:
+	var cs := _case()
+	H.run(cs, "pwd > ~/" + "a".repeat(64))
+	var t0 := Time.get_ticks_msec()
+	var out := H.out(cs, "find ~ -name '" + "*a".repeat(7) + "b'")
+	var took := Time.get_ticks_msec() - t0
+	t.ok(not out.contains("aaaa"), "no match")
+	t.ok(took < 250, "find answered in %d ms" % took)
+	t.ok(H.out(cs, "find ~ -name '" + "*a".repeat(7) + "'").contains("a".repeat(64)), "the same name matches seven stars")

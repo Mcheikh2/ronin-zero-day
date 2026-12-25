@@ -118,8 +118,6 @@ func test_session_refuses_inconsistent_saves() -> void:
 		"negative xp": func(p: Dictionary) -> void: p["campaign"]["xp"] = -1,
 		"unknown action": func(p: Dictionary) -> void: p["case"]["actions"].append({"type": "shell", "line": "x"}),
 		"over-long action": func(p: Dictionary) -> void: p["case"]["actions"].append({"type": "cmd", "line": "x".repeat(500)}),
-		"mission changed": func(p: Dictionary) -> void: p["case"]["mission_hash"] = "0".repeat(64),
-		"unknown mission": func(p: Dictionary) -> void: p["case"]["mission_id"] = "m9_nowhere",
 		"seed as text": func(p: Dictionary) -> void: p["case"]["seed"] = "12",
 		"state hash": func(p: Dictionary) -> void: p["case"]["state_hash"] = "f".repeat(64),
 		"extra action": func(p: Dictionary) -> void: p["case"]["actions"].append({"type": "cmd", "line": "cat /etc/motd"}),
@@ -137,6 +135,54 @@ func test_session_refuses_inconsistent_saves() -> void:
 		t.ok(err != "", "refused: %s" % name)
 		t.eq(TextUtil.canonical_json(target.to_save()), before, "%s: a refused save changes nothing" % name)
 	t.eq(target.load_save(base), "", "the untouched save loads")
+
+
+## A case whose mission changed or is gone (a game update, or an editor case edited or deleted since)
+## cannot be replayed. The career still loads, the case is set aside and the player is told why; the
+## whole save used to be refused, which locked a career away behind one practice case from the editor.
+func test_changed_or_missing_mission_sets_the_case_aside() -> void:
+	var lab: Dictionary = MissionDraft.starter("rv_lab", "Review Lab").validate()["mission"]
+	var s := Session.new(H.bundled(), [lab])
+	s.new_campaign(42, false)
+	s.start_case("m1_flour_invoice")
+	Walkthrough.run(s.act, s.case, H.steps(s.case.mission))
+	s.close_case()
+	var xp := s.campaign.xp
+	t.ok(xp > 0, "the first case earned experience")
+	t.eq(s.start_case("rv_lab", true, "user"), "", "a practice case of an editor mission starts")
+	s.act({"type": "cmd", "line": "net"})
+	var practice := TextUtil.normalize(s.to_save()) as Dictionary
+	var retitled := MissionDraft.from_mission(lab)
+	retitled.data["title"] = "Review Lab, retitled"
+	var lab2: Dictionary = retitled.validate()["mission"]
+	var cases := {
+		"editor mission retitled": [practice, [lab2]],
+		"editor mission deleted": [practice, []],
+		"practice save altered": [_with(practice, "state_hash", "f".repeat(64)), [lab]],
+		"bundled mission changed": [_with(TextUtil.normalize(_mid_case()[0].to_save()), "mission_hash", "0".repeat(64)), [lab]],
+		"bundled mission gone": [_with(TextUtil.normalize(_mid_case()[0].to_save()), "mission_id", "m9_nowhere"), [lab]],
+	}
+	for name in cases:
+		var target := Session.new(H.bundled(), cases[name][1])
+		target.new_campaign(1)
+		t.eq(target.load_save(cases[name][0]), "", name + ": the career loads")
+		t.ok(target.case == null, name + ": the case is set aside")
+		t.ok(target.load_notice.contains("set aside"), name + ": the player is told: " + target.load_notice)
+		t.eq(target.campaign.campaign_seed, int(cases[name][0]["campaign"]["seed"]), name + ": the saved career replaced the old one")
+	var target2 := Session.new(H.bundled(), [lab2])
+	target2.new_campaign(1)
+	target2.load_save(practice)
+	t.eq(target2.campaign.xp, xp, "the career keeps its experience")
+	var same := Session.new(H.bundled(), [lab])
+	same.new_campaign(1)
+	t.eq(same.load_save(practice), "", "with the mission unchanged the practice case loads")
+	t.ok(same.case != null and same.case.practice and same.load_notice == "", "and is restored without a notice")
+
+
+static func _with(payload: Variant, key: String, value: Variant) -> Dictionary:
+	var p: Dictionary = (payload as Dictionary).duplicate(true)
+	p["case"][key] = value
+	return p
 
 
 func test_atomic_write_keeps_a_backup() -> void:

@@ -157,3 +157,22 @@ func test_hostile_mission_data_is_refused_or_neutralised() -> void:
 	var body: String = v2["mission"]["messages"][0]["body"]
 	t.ok(not body.contains("\u001b") and not body.contains("\u202E") and not body.contains("\u0001"), "control characters stripped")
 	t.ok(not MissionStore.parse_text("{\"format\": \"ronin-zero-day-mission\", \"format_version\": 1, \"id\": \"x\"")["ok"], "truncated mission file refused")
+
+
+## JSON from a pasted mission or a save is limited to 64 levels. The engine's parser takes about 1,000,
+## and in the review a mission nested 1,023 deep sent the recursive clean-up into "Stack underflow"
+## engine errors that went on to break later calls. The test runner fails on any engine error.
+func test_deeply_nested_json_is_refused_cleanly() -> void:
+	var deep := "[".repeat(1023) + "]".repeat(1023)
+	t.ok(not TextUtil.parse_json(deep)["ok"], "1,023 levels refused")
+	var doc := "{\"format\": \"ronin-zero-day-mission\", \"format_version\": 1, \"id\": \"x\", \"pad\": " + deep + "}"
+	var r := MissionStore.parse_text(doc)
+	t.ok(not r["ok"], "a mission file nested 1,023 deep is refused: " + str(r.get("error", r.get("errors", ""))))
+	t.ok(not SaveStore.decode("{\"format\": " + deep + "}")["ok"], "a save nested 1,023 deep is refused")
+	t.ok(TextUtil.parse_json("[".repeat(64) + "]".repeat(64))["ok"], "64 levels still parse")
+	t.ok(not TextUtil.parse_json("[".repeat(65) + "]".repeat(65))["ok"], "65 levels do not")
+	var deepest := 0
+	for m in H.bundled():
+		deepest = maxi(deepest, TextUtil.data_depth(m))
+	t.note("the bundled missions nest at most %d levels deep" % deepest)
+	t.ok(deepest <= 16, "the bundled missions nest %d deep, far inside the limit" % deepest)

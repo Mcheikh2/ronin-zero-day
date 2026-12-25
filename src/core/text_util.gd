@@ -299,12 +299,44 @@ static func sha256(s: String) -> String:
 	return s.sha256_text()
 
 
+## Deepest nesting of arrays and objects allowed in a JSON file; the bundled missions use far less (the
+## isolation test prints the deepest). The engine's parser accepts about 1,000 levels, and the recursive
+## walks that follow then ran into GDScript's call-stack limit and printed "Stack underflow" engine errors.
+const MAX_JSON_DEPTH := 64
+
+
+## Nesting depth of arrays and objects, measured without recursion; stops counting past `limit`.
+static func data_depth(v: Variant, limit: int = MAX_JSON_DEPTH) -> int:
+	var deepest := 0
+	var stack: Array = [[v, 1]]
+	while not stack.is_empty():
+		var top: Array = stack.pop_back()
+		var x: Variant = top[0]
+		var d: int = top[1]
+		if typeof(x) != TYPE_ARRAY and typeof(x) != TYPE_DICTIONARY:
+			continue
+		deepest = maxi(deepest, d)
+		if deepest > limit:
+			return deepest
+		var items: Array = []
+		if typeof(x) == TYPE_DICTIONARY:
+			items = (x as Dictionary).values()
+		else:
+			items = x
+		for item in items:
+			if typeof(item) == TYPE_ARRAY or typeof(item) == TYPE_DICTIONARY:
+				stack.append([item, d + 1])
+	return deepest
+
+
 ## Parses JSON text without engine error output. Returns {"ok": bool, "data": Variant, "error": String}.
 static func parse_json(text: String) -> Dictionary:
 	var j := JSON.new()
 	var err := j.parse(text)
 	if err != OK:
 		return {"ok": false, "data": null, "error": "JSON error at line %d: %s" % [j.get_error_line(), j.get_error_message()]}
+	if data_depth(j.data) > MAX_JSON_DEPTH:
+		return {"ok": false, "data": null, "error": "JSON nested more than %d levels deep" % MAX_JSON_DEPTH}
 	return {"ok": true, "data": normalize(j.data), "error": ""}
 
 
@@ -314,6 +346,30 @@ static func fold(s: String) -> String:
 	return " ".join(parts)
 
 
-## Simple glob with * and ? (used by find -name).
+## Glob with * (any run of characters) and ? (any one character), used by find -name. It keeps a single
+## backtrack point, so it takes at most pattern length x text length steps: String.match backtracks
+## exponentially, and "*a*a*a*a*a*a*a*b" against a long name froze the game for seconds to hours.
 static func glob_match(pattern: String, text: String) -> bool:
-	return text.match(pattern)
+	var p := 0
+	var t := 0
+	var star := -1
+	var mark := 0
+	var pn := pattern.length()
+	var tn := text.length()
+	while t < tn:
+		if p < pn and (pattern.unicode_at(p) == 63 or pattern.unicode_at(p) == text.unicode_at(t)):  # 63 is ?
+			p += 1
+			t += 1
+		elif p < pn and pattern.unicode_at(p) == 42:  # 42 is *
+			star = p
+			mark = t
+			p += 1
+		elif star >= 0:
+			p = star + 1
+			mark += 1
+			t = mark
+		else:
+			return false
+	while p < pn and pattern.unicode_at(p) == 42:
+		p += 1
+	return p == pn

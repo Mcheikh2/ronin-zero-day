@@ -92,3 +92,21 @@ func test_glob() -> void:
 	t.ok(TextUtil.glob_match("*.log", "auth.log"), "star")
 	t.ok(not TextUtil.glob_match("*.log", "auth.txt"), "no match")
 	t.ok(TextUtil.glob_match("00?4.eml", "0034.eml"), "question mark")
+
+
+## The review replaced String.match, which backtracks exponentially, with a matcher that keeps one
+## backtrack point. Same answers for ordinary patterns; ? now takes any one character, dot included.
+func test_glob_edge_cases_and_speed() -> void:
+	t.ok(TextUtil.glob_match("*", ""), "star matches nothing at all")
+	t.ok(TextUtil.glob_match("a*b*c", "aXXbYYc") and not TextUtil.glob_match("a*b*c", "aXXbYY"), "two stars")
+	t.ok(TextUtil.glob_match("*.*", "notes.txt") and not TextUtil.glob_match("*.*", "notes"), "dot is literal")
+	t.ok(TextUtil.glob_match("?.log", "a.log") and not TextUtil.glob_match("?.log", ".log"), "? takes exactly one character")
+	t.ok(TextUtil.glob_match("inv?eml", "inv.eml"), "? takes a dot, as in find")
+	t.ok(not TextUtil.glob_match("*.LOG", "auth.log"), "case sensitive, as in find")
+	t.ok(TextUtil.glob_match("**a**", "bab") and not TextUtil.glob_match("a", "ab"), "stars collapse; no partial match")
+	var name := "a".repeat(64)
+	var t0 := Time.get_ticks_usec()
+	t.ok(not TextUtil.glob_match("*a".repeat(7) + "b", name), "seven stars, no match (3.5 s with String.match)")
+	t.ok(TextUtil.glob_match("*a".repeat(12), name), "twelve stars, match")
+	var took := (Time.get_ticks_usec() - t0) / 1000.0
+	t.ok(took < 50.0, "a pathological pattern is answered in %.2f ms" % took)

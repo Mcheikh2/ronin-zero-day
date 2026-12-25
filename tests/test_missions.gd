@@ -168,3 +168,20 @@ func test_case_build_time() -> void:
 		var ms := (Time.get_ticks_usec() - t0) / 20000.0
 		t.note("%s: %.2f ms to build a case" % [m["id"], ms])
 		t.ok(ms < 250.0, "%s builds in under 250 ms" % m["id"])
+
+
+## A choice question takes an option's number or its text and nothing else. Before the review fix,
+## "report answer q_who 99" was stored as the answer: the Report sheet showed "(no answer)" while
+## filing counted it wrong, and on the fatal question that made a wrongful accusation.
+func test_choice_questions_take_only_their_options() -> void:
+	var cs := CaseState.new(H.mission("m1_flour_invoice"), 9, {}, true)
+	for bad in ["99", "0", "-1", "Theo", "4.5"]:
+		t.ok(not cs.apply({"type": "answer", "q": "q_who", "text": bad})["ok"], "refused: " + bad)
+	t.ok(not cs.answers.has("q_who"), "nothing was recorded")
+	var out := H.out(cs, "report answer q_who 99")
+	t.ok(out.contains("is a choice") and not cs.answers.has("q_who"), "the terminal refuses it and says why: " + out)
+	t.ok(cs.apply({"type": "answer", "q": "q_who", "text": "4"})["ok"], "an option number is taken")
+	t.eq(cs.answers.get("q_who", ""), "Rosa Pell", "and stored as the option's text")
+	t.ok(cs.apply({"type": "answer", "q": "q_who", "text": "  arden mill co "})["ok"], "an option's text is taken, case, spacing and full stop aside")
+	t.eq(cs.answers.get("q_who", ""), "Arden Mill Co.", "stored as the case writes it")
+	t.ok(cs.apply({"type": "answer", "q": "q_who", "text": ""})["ok"] and not cs.answers.has("q_who"), "an empty answer clears it")

@@ -161,7 +161,10 @@ static func from_dict(d: Variant) -> Dictionary:
 			return bad.call("closed case '%s' is malformed" % id)
 		if e["score"] < 0 or e["score"] > 100 or str(id).length() > 40:
 			return bad.call("closed case '%s' is out of range" % id)
-		c.completed[str(id)] = {"outcome": e["outcome"], "title": e["title"], "score": e["score"], "failed": e["failed"], "stamp": e["stamp"]}
+		# These lines are shown on the Cases board and the ending screen: a save can be edited by hand (its
+		# checksum only catches damage), so control and direction characters are dropped and lengths capped.
+		c.completed[str(id)] = {"outcome": TextUtil.sanitize(e["outcome"], false).left(40), "title": TextUtil.sanitize(e["title"], false).left(160),
+			"score": e["score"], "failed": e["failed"], "stamp": TextUtil.sanitize(e["stamp"], false).left(40)}
 	if d["flags"].size() > 200:
 		return bad.call("too many flags")
 	for k in d["flags"]:

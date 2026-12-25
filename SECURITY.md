@@ -22,8 +22,12 @@ it is built so that nothing typed in it can reach your computer or a network.
   where it is shown in a rich-text view (the terminal, the editor's messages) its `[` is escaped, so a
   file in a mission cannot insert markup such as an image tag.
 - **Saves are checked.** A save is versioned JSON with a checksum. Loading replays the case from its
-  action log and compares the state hash, so an edited, damaged, truncated, wrong-typed or newer file is
-  refused with a message instead of being trusted. Writes go to a temporary file first and keep a backup.
+  action log and compares the state hash, so a damaged, truncated, wrong-typed or newer file is refused
+  with a message instead of being trusted. The checksum is not a secret and does not stop a player who
+  edits their own save: such an edit is caught only where the range checks or the replay catch it, and
+  text from a save is cleaned of control and direction characters before it is shown. JSON nested more
+  than 64 levels deep (missions and saves) is refused before it is walked. Writes go to a temporary
+  file first and keep a backup.
 
 ## How this is tested
 

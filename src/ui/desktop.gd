@@ -344,10 +344,11 @@ func _refresh_tutorial() -> void:
 
 
 ## A notice that appears at the bottom left and fades, like fresh print on e-paper.
-func toast(text: String) -> void:
+## force_alert prints it in red like the other alerts.
+func toast(text: String, force_alert: bool = false) -> void:
 	if text.strip_edges().is_empty():
 		return
-	var alert := text.contains("gone") or text.contains("deadline") or text.contains("deleted") or text.contains("cleared") or text.contains("reinstalled")
+	var alert := force_alert or text.contains("gone") or text.contains("deadline") or text.contains("deleted") or text.contains("cleared") or text.contains("reinstalled")
 	var l := UiKit.label(text, 13, Palette.PAPER if alert else Palette.INK, true)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 380

@@ -476,11 +476,25 @@ func do_answer(qid: String, text: String) -> Dictionary:
 	if q.is_empty():
 		return _fail("no question '%s'" % qid)
 	var given := TextUtil.sanitize(text, false).strip_edges().left(200)
-	if q["kind"] == "choice" and given.is_valid_int():
-		var k := given.to_int()
+	if q["kind"] == "choice" and not given.is_empty():
+		# A choice takes the option's number (what the Report sheet sends) or its text. Anything else was
+		# once kept as the answer: the sheet then showed "(no answer)" while filing counted it as a wrong
+		# answer, which on a fatal question is a wrongful accusation the player never saw coming.
 		var opts: Array = q.get("options", [])
-		if k >= 1 and k <= opts.size():
-			given = str(opts[k - 1])
+		var picked := ""
+		if given.is_valid_int():
+			var k := given.to_int()
+			if k >= 1 and k <= opts.size():
+				picked = str(opts[k - 1])
+		else:
+			var want := TextUtil.fold(given).trim_suffix(".")
+			for o in opts:
+				if TextUtil.fold(str(o)).trim_suffix(".") == want:
+					picked = str(o)
+					break
+		if picked.is_empty():
+			return _fail("'%s' is a choice: answer with its number, 1 to %d, or the text of an option" % [qid, opts.size()])
+		given = picked
 	if given.is_empty():
 		answers.erase(qid)
 	else:

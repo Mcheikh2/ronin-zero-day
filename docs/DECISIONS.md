@@ -1,6 +1,7 @@
 # Decisions
 
 Decisions taken while building 0.1.0, in the order they came up, with the reason. All on 2026-12-25.
+The R entries at the end are the fixes of the independent review (verify agent, wave 2) in 0.1.1.
 
 ## D-01 Engine and language
 
@@ -115,3 +116,61 @@ Found while writing the drag-and-resize test: dragging a sheet by its title stri
 corner drawn on every sheet did nothing, because the sheet's content fills it up to the frame and took the
 press. A small transparent control now sits above the content in that corner and hands its mouse events to
 the sheet. It draws nothing, so no frame changes. The test fails without it.
+
+## R-01 A linear glob for find -name (review)
+
+`find -name` used Godot's `String.match`, which backtracks exponentially. Measured in the review with a
+64-letter file name written into the home folder: a pattern of "*a" seven times then "b" took 3.5 s, and
+each further star about ten times longer, so ten stars froze the game for good. The pattern can come from
+the keyboard, from a pasted mission's walkthrough (which the editor plays on Validate and Save) and from a
+save's action log. `TextUtil.glob_match` now keeps a single backtrack point, so it takes at most pattern
+length times name length steps. One visible change: `?` now matches a dot, as in `find`; Godot's
+`String.match` never matched a dot with `?`. `test_glob_edge_cases_and_speed` and
+`test_find_name_pattern_cannot_stall_the_game` fail on 0.1.0.
+
+## R-02 JSON is limited to 64 levels of nesting (review)
+
+The engine's JSON parser accepts about 1,000 levels. In the review, a mission nested 1,023 levels deep set
+off four "Stack underflow (Engine Bug)" errors in the recursive walk that follows parsing, and more of them
+appeared later in unrelated calls and at exit: the script call stack's bookkeeping was broken. A pasted
+mission is untrusted input, so `TextUtil.parse_json` now measures the depth without recursion and refuses
+anything deeper than 64 levels before it is walked. The bundled missions nest far less than that (the test
+prints the deepest). `test_deeply_nested_json_is_refused_cleanly`; the run on 0.1.0 is recorded in
+`VERIFICATION.md`.
+
+## R-03 An open case that cannot be replayed is set aside, not the whole save (review)
+
+A save holds the open case as its mission id, the mission's hash and the action log. When the mission had
+changed, 0.1.0 refused the entire save. That locked a career away in an ordinary flow: play a case from the
+editor as practice while a career is open, then change or delete that case in the editor. The autosave and
+the slots then all refused to load, with the career's experience behind them. The career is the part that
+matters and does not depend on the case, so `Session.load_save` now loads the career and sets the case
+aside when its mission changed or is gone, or when a practice case does not replay to its saved state; the
+case can be taken again from Cases. `Session.load_notice` says why and the desk shows it as a red notice.
+A campaign case that does not replay to its saved state on an unchanged mission is still refused: that file
+was altered or damaged. One consequence: a 0.1.0 save with Zero Day open loads with that case set aside,
+because R-05 changed its brief. `test_changed_or_missing_mission_sets_the_case_aside` fails on 0.1.0.
+
+## R-04 A choice question takes only its options (review)
+
+`report answer q_who 99` in the terminal stored "99" as the answer to a choice question. The Report sheet
+then showed "(no answer)", because no option matched, while filing scored a wrong answer; on the fatal
+question that is a wrongful accusation and a failed case the player never saw coming. `CaseState.do_answer`
+now takes an option's number or its text (case, spacing and a final full stop aside) and refuses anything
+else with a message. A 0.1.0 save whose open case holds such an answer no longer replays to its saved
+state; that case's save is refused as damaged. Only saves made with that exact mistake are affected.
+`test_choice_questions_take_only_their_options` fails on 0.1.0.
+
+## R-05 Zero Day's brief no longer counts the cases (review)
+
+The brief said "you have seen its name in three cases now". Zero Day needs Low Tide and The Quiet Ward but
+not Ink and Source, and The Flour Invoice never names Meridian, so on a career that skips Ink and Source the
+player has seen it twice. The line now says "in more than one case", true on every route. It changes the
+mission's hash (see R-03 for saves).
+
+## R-06 Closed-case text from a save is cleaned (review)
+
+The checksum of a save can be recomputed by anyone, so a save is not trusted text. The outcome, title and
+stamp of each closed case are shown on the Cases board and the ending screen; `Campaign.from_dict` now
+removes control and direction characters from them and caps their length (40, 160 and 40 characters)
+instead of showing them as written. They are shown in plain labels, so no markup was ever at stake.

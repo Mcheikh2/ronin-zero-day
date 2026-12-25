@@ -106,8 +106,10 @@ flowchart LR
 
 A case is a pure function of (mission content, seed, action log). A save stores the campaign, the mission
 id and content hash, the seed, the action log and a hash of the case state. Loading rebuilds the case and
-replays the log; if the mission changed or the replayed state hash differs, the save is refused with a
-reason. The same mechanism proves that a loaded game continues identically (`test_determinism.gd` saves
+replays the log; if the replayed state hash differs, the save is refused with a reason (a practice case
+is set aside instead, since it never counts for the career). If the mission changed or is gone (a game
+update, or an editor case edited or deleted since), the log cannot be replayed: the career loads, the case
+is set aside and `Session.load_notice` says why (review fix R-03 in `docs/DECISIONS.md`). The same mechanism proves that a loaded game continues identically (`test_determinism.gd` saves
 and reloads at every step of a case and compares). Random numbers come only from
 `RandomNumberGenerator` objects seeded per case and used in a fixed order; `test_determinism.gd` also scans
 `src/core/` for clock and unseeded-random calls.
@@ -119,8 +121,10 @@ and reloads at every step of a case and compares). Random numbers come only from
   `<file>.tmp`, reads it back, keeps the current file as `<file>.bak` (saves and missions; not settings)
   and renames the temporary file into place.
 - **SaveStore**: `user://saves/<slot>.json` for `autosave`, `slot1`-`slot3`; JSON with `format`, `version`
-  and a `checksum` over the canonical payload. Damaged, truncated, wrong-typed, out-of-range, edited and
-  newer files are refused with a message; the backup can be loaded instead.
+  and a `checksum` over the canonical payload. Damaged, truncated, wrong-typed, out-of-range and newer
+  files are refused with a message; the backup can be loaded instead. The checksum is not secret: it
+  catches damage, and a hand edit that recomputes it is caught only where the range checks or the replay
+  catch it. JSON nested more than 64 levels deep is refused before anything walks it (`TextUtil.parse_json`).
 - **SettingsStore**: `user://settings.cfg` (volumes, window mode, resolution, interface scale, refresh
   flash, tutorial notes), read by its own INI parser (numbers, booleans, quoted text only) and range-checked.
 - **MissionStore**: bundled missions from `res://missions/` (listed in `index.json`), user missions in

@@ -5,8 +5,9 @@ name the right person.**
 
 ![The desk in the first case: terminal, mail, status strip and Ines's tutorial note](docs/screenshots/03-desktop.png)
 
-Version 0.1.0 · status: **playable slice** (five cases, a full career with endings, no human playtest
-yet) · runs from source with **Godot 4.5.1** · code MIT, original assets CC BY 4.0 · made by RONIN Labs
+Version 0.1.1 · status: **playable slice** (five cases, a full career with endings, no human playtest
+yet) · runs from source with **Godot 4.5.1** · code MIT, original assets CC BY 4.0 · made by RONIN Labs ·
+independently reviewed: [VERIFICATION.md](VERIFICATION.md)
 
 ## What it is
 
@@ -99,7 +100,9 @@ All 14 captures, with what each shows and the command that made them, are in
   case pasted in as JSON. It validates on three seeds, saves to your user folder and plays the case as
   practice.
 - **Saves**: an autosave and three slots, versioned, with a checksum, written atomically with a backup.
-  Damaged, edited, cut-short or newer files are refused with a message.
+  Damaged, cut-short or newer files are refused with a message, and so is an open case whose replay does
+  not match. The checksum catches damage, not a determined edit (anyone can recompute it). If an open
+  case's mission changed or was removed since the save, the career loads and that case is set aside.
 - **Tutorial**: Ines's notes walk the first case step by step; they can be turned off.
 - **Sound**: five effects and a 16-second music loop, synthesised in code and checked in numbers.
 
@@ -116,8 +119,8 @@ All 14 captures, with what each shows and the command that made them, are in
 There are no exported executables yet (see Limitations). You run the project with Godot:
 
 ```sh
-git clone <this repository> ronin-zero-day      # or unzip ronin-zero-day-0.1.0-source.zip
-cd ronin-zero-day                               # ronin-zero-day-0.1.0 for the zip
+git clone <this repository> ronin-zero-day      # or unzip ronin-zero-day-0.1.1-source.zip
+cd ronin-zero-day                               # ronin-zero-day-0.1.1 for the zip
 godot --headless --path . --import              # first time only: imports the fonts and the icon
 ```
 

@@ -294,7 +294,11 @@ func load_from_slot(slot: String, from_backup: bool = false) -> String:
 		desktop.open_app("mail")
 	else:
 		desktop.open_app("cases")
-	desktop.toast("loaded " + label)
+	if session.load_notice != "":
+		# The open case could not be restored (its mission changed or is gone): say so plainly.
+		desktop.toast("loaded %s, but %s" % [label, session.load_notice], true)
+	else:
+		desktop.toast("loaded " + label)
 	return ""
 
 

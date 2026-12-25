@@ -100,7 +100,9 @@ the same seed and the same actions always give the same cases.
 
 The game autosaves every few actions, when a case closes and when you quit. The pause menu has three save
 slots; each keeps a backup of the previous save, which you can load if a file is damaged. A save that is
-damaged, edited, cut short or from a newer version is refused with a message (see `SECURITY.md`).
+damaged, cut short or from a newer version is refused with a message (see `SECURITY.md`). If the case
+you had open was changed in the editor or removed since you saved, the career still loads and that case
+is set aside; a red notice says so, and you can take the case again from Cases.
 
 ## Settings
 
