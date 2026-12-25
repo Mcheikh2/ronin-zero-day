@@ -1,0 +1,12 @@
+# Godot 4
+.godot/
+.godot-home/
+*.translation
+export_presets.cfg
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+# local scratch: capture runs, benchmark output, fresh-clone checks, rendered test audio
+/scratch/
+/tests/tmp/
