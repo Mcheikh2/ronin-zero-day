@@ -1,0 +1,230 @@
+{
+  "format": "ronin-zero-day-mission",
+  "format_version": 1,
+  "id": "m2_low_tide",
+  "title": "Low Tide",
+  "client": "Varrow Tidal Authority",
+  "summary": "Overnight, tide gate 3 closed two hours late and Quay 4's car park flooded. The schedule was changed from a console, under an account four technicians share.",
+  "order": 2,
+  "requires": {"completed": ["m1_flour_invoice"]},
+  "start_time": "2031-03-17 08:15",
+  "deadline_minutes": 480,
+  "vars": [
+    {"name": "change_time", "time": ["2031-03-17 02:12", "2031-03-17 02:22"]},
+    {"name": "sess_open", "value": "{{change_time|minus:3}}"},
+    {"name": "sess_close", "value": "{{change_time|plus:4}}"},
+    {"name": "shift", "int": [3, 19]},
+    {"name": "note", "encode": {"cipher": "caesar", "key": "{{shift}}", "text": "MERIDIAN PAYS THE SECOND HALF ON THURSDAY. KEEP THE CARD UNTIL THEN."}},
+    {"name": "plate", "choose": ["VR-31-KD", "VR-58-TN", "VR-07-ML"]}
+  ],
+  "hosts": [
+    {"id": "gate-ctl3", "name": "gate-ctl3", "address": "198.51.100.43", "scope": "in", "role": "tide gate 3 controller",
+     "desc": "Controller of tide gate 3. Scheduled maintenance restart at 09:00 today.",
+     "files": [
+       {"path": "/etc/gate/schedule.conf", "owner": "maint-shared", "mtime": "{{change_time}}",
+        "text": ["# gate 3 schedule (written by console)", "gate = 3", "mode = tidal", "open_at = 19:10", "close_at = 03:55", "hold_minutes = 20", "alarm_level_cm = 410"]},
+       {"path": "/etc/gate/schedule.conf.bak", "owner": "maint-shared", "mtime": "2031-03-10 09:30",
+        "text": ["# gate 3 schedule (written by console)", "gate = 3", "mode = tidal", "open_at = 19:10", "close_at = 01:40", "hold_minutes = 20", "alarm_level_cm = 410"]},
+       {"path": "/var/log/gate.log", "owner": "root", "sort_lines": true, "mtime": "2031-03-17 08:14",
+        "text": [
+          "{{sess_open}} console session s-4471 opened on console-B as maint-shared",
+          "{{change_time}} config write schedule.conf by=maint-shared session=s-4471 console=console-B",
+          "{{sess_close}} console session s-4471 closed",
+          "2031-03-17 03:31:12 level alarm quay-4 412cm",
+          "2031-03-17 03:55:00 gate 3 closing (schedule)",
+          "2031-03-17 07:58:10 console session s-4502 opened on console-A as maint-shared"
+        ],
+        "noise": {"count": 300, "from": "2031-03-16 20:00", "to": "2031-03-17 08:10",
+          "lines": ["{{t}} sensor level={{lvl}}cm flow={{flow}}", "{{t}} sensor level={{lvl}}cm flow={{flow}}", "{{t}} heartbeat ok"],
+          "pools": {"lvl": {"int": [180, 398]}, "flow": {"int": [10, 90]}}}},
+       {"path": "/run/sessions", "owner": "root", "expires_at": 45,
+        "text": [
+          "# live console sessions (held in memory, cleared on restart)",
+          "s-4471 console-B user=maint-shared unlock_card=0412 opened={{sess_open|hms}} closed={{sess_close|hms}}",
+          "s-4502 console-A user=maint-shared unlock_card=0623 opened=07:58:10 closed=-"
+        ]},
+       {"path": "/home/maint-shared/.cache/msg", "owner": "maint-shared", "mtime": "2031-03-15 18:20", "text": "{{note}}"}
+     ]},
+    {"id": "door-sys", "name": "door-sys", "address": "198.51.100.44", "scope": "in", "role": "badge doors and car park",
+     "desc": "Badge readers for doors and the staff car park barrier.",
+     "files": [
+       {"path": "/var/log/badge.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "2031-03-16 22:00:41 door=B-wing in card=0377",
+          "2031-03-16 22:02:10 door=B-wing in card=0291",
+          "2031-03-17 01:50:02 door=B-wing in card=0377",
+          "2031-03-17 01:55:40 door=B-wing in card=0291",
+          "2031-03-17 02:05:13 door=B-wing in card=0412",
+          "2031-03-17 02:08:29 door=B-wing out card=0291",
+          "{{change_time|minus:1}} reader=pump-hall card=0377",
+          "2031-03-17 02:31:50 door=B-wing out card=0412",
+          "2031-03-17 02:40:05 door=B-wing out card=0377",
+          "2031-03-17 07:55:00 door=B-wing in card=0623",
+          "2031-03-17 08:02:31 door=B-wing in card=0188"
+        ],
+        "noise": {"count": 120, "from": "2031-03-16 20:00", "to": "2031-03-17 06:00",
+          "lines": ["{{t}} door={{door}} {{dir}} card={{card}}"],
+          "pools": {"door": ["main", "A-wing", "workshop"], "dir": ["in", "out"], "card": ["0377", "0291", "0710"]}}},
+       {"path": "/var/log/carpark.log", "owner": "root",
+        "text": [
+          "2031-03-16 21:52:10 carpark-in card=0377 plate=VR-12-NH",
+          "2031-03-16 21:58:44 carpark-in card=0291 plate=VR-44-LA",
+          "2031-03-16 22:10:03 carpark-in card=0710 plate=VR-66-BC",
+          "2031-03-17 02:01:37 carpark-in card=0412 plate={{plate}}",
+          "2031-03-17 02:37:02 carpark-out card=0412 plate={{plate}}",
+          "2031-03-17 05:40:19 carpark-out card=0710 plate=VR-66-BC",
+          "2031-03-17 06:10:15 carpark-out card=0291 plate=VR-44-LA",
+          "2031-03-17 06:12:40 carpark-out card=0377 plate=VR-12-NH",
+          "2031-03-17 07:49:20 carpark-in card=0623 plate=VR-90-PS",
+          "2031-03-17 07:58:03 carpark-in card=0188 plate={{plate}}"
+        ]},
+       {"path": "/etc/cards.txt", "owner": "security",
+        "text": [
+          "# badge registry (security office)",
+          "0188  Iker Baptiste       maintenance   day shift",
+          "0291  Lev Andersen        maintenance   night shift",
+          "0377  Noor Haddad         maintenance   night shift",
+          "0412  Saoirse Quinn       maintenance   REPORTED LOST 2031-03-15, not yet disabled",
+          "0533  Saoirse Quinn       maintenance   day shift (replacement card issued 2031-03-16)",
+          "0623  Paulo Reis          operations    day shift",
+          "0710  Brightside Cleaning contractor    nights"
+        ]}
+     ]},
+    {"id": "ops-files", "name": "ops-files", "address": "198.51.100.45", "scope": "in", "role": "operations file share",
+     "desc": "Rosters, permits and the statements Marta collected this morning.",
+     "files": [
+       {"path": "/srv/roster/march-week12.txt", "owner": "ops",
+        "text": [
+          "Maintenance roster, week of 16 March",
+          "night (22:00-06:00): Noor Haddad, Lev Andersen",
+          "day   (06:00-14:00): Iker Baptiste, Saoirse Quinn",
+          "ops   (07:30-16:00): Paulo Reis"
+        ]},
+       {"path": "/srv/fleet/permits.txt", "owner": "ops",
+        "text": [
+          "Staff car park permits",
+          "Iker Baptiste    {{plate}}",
+          "Lev Andersen     VR-44-LA",
+          "Noor Haddad      VR-12-NH",
+          "Paulo Reis       VR-90-PS",
+          "Saoirse Quinn    VR-23-QS",
+          "Brightside (van) VR-66-BC"
+        ]},
+       {"path": "/srv/statements/noor.txt", "owner": "ops",
+        "text": "Noor Haddad: I went back into B-wing at about ten to two for the pump checks and stayed in the pump hall at the far end. Someone came in after two; I didn't see who. I left at twenty to three."},
+       {"path": "/srv/statements/lev.txt", "owner": "ops",
+        "text": "Lev Andersen: I left B-wing just after two to fetch a spare float sensor from the workshop and stayed there until the shift ended."},
+       {"path": "/srv/statements/saoirse.txt", "owner": "ops",
+        "text": "Saoirse Quinn: I lost my badge on Saturday, I think in the canteen, and reported it the same day. I was home all night."},
+       {"path": "/srv/statements/iker.txt", "owner": "ops",
+        "text": "Iker Baptiste: I was home and asleep. Day shift for me. I came in at eight."}
+     ]},
+    {"id": "iker-phone", "name": "iker-phone", "address": "192.0.2.88", "scope": "out", "role": "a technician's own phone",
+     "desc": "Personal device, not the Authority's: out of scope.", "files": []}
+  ],
+  "links": [["quire", "gate-ctl3"], ["gate-ctl3", "door-sys"], ["gate-ctl3", "ops-files"], ["ops-files", "iker-phone"]],
+  "messages": [
+    {"id": "brief", "thread": "brief", "from": "Ines Okafor", "subject": "New case: Low Tide", "at": 0,
+     "body": [
+       "Tide gate 3 closed at 03:55 last night instead of 01:40. The spring tide got into Quay 4's car park first: eleven cars, no people, thank the tide tables.",
+       "",
+       "Marta Kowal, operations chief at the Varrow Tidal Authority, wants to know who changed the schedule and how. The change came from a console under maint-shared, an account all four maintenance technicians use.",
+       "",
+       "In scope: gate-ctl3, door-sys (badges and car park) and ops-files. Note: gate-ctl3 restarts for scheduled maintenance at 09:00. Anything that lives only in its memory goes with it.",
+       "",
+       "Ines"
+     ]},
+    {"id": "marta1", "thread": "marta", "channel": "chat", "from": "Marta Kowal", "subject": "Telling the staff", "at": 15,
+     "body": "Marta Kowal. The union rep wants me to tell the four technicians what's going on, this morning. Should I brief them now?",
+     "choices": [
+       {"id": "quiet", "label": "Not yet. Tell no one until the report is in.", "reply": "Not yet, please. If one of them did it, a briefing is a warning. Give me until this afternoon.", "set": {"kept_quiet": true}, "rep": {"city": 1}},
+       {"id": "brief", "label": "Yes, be open with them now.", "reply": "Go ahead, be open with them.", "set": {"staff_briefed": true}}
+     ]},
+    {"id": "marta2", "thread": "marta", "channel": "chat", "from": "Marta Kowal", "subject": "Telling the staff", "at": 38, "when": {"flag": "staff_briefed"},
+     "body": "I briefed them at half eight. Someone just cleared the car park log on door-sys. It says maint-shared, from console A, at 08:50. I'm sorry."},
+    {"id": "iker1", "thread": "iker", "channel": "chat", "from": "Marta Kowal", "subject": "Iker wants to talk", "at": 50, "when": {"evidence": "ev_carpark"},
+     "body": "Iker Baptiste is outside my office asking to 'explain something'. Do you want to listen in on the call?",
+     "choices": [
+       {"id": "listen", "label": "Yes, I'll listen in.", "reply": "Put me on speaker. I'll only listen.", "set": {"heard_iker": true}, "minutes": 20},
+       {"id": "hr", "label": "No. That is for the Authority's HR, with a representative.", "reply": "That conversation belongs to HR and his representative. I'll stick to the records.", "set": {"left_to_hr": true}, "rep": {"city": 1}}
+     ]},
+    {"id": "iker2", "thread": "iker", "channel": "chat", "from": "Marta Kowal", "subject": "Iker wants to talk", "at": 50, "when": {"flag": "heard_iker"},
+     "body": "He says a buyer who signs as 'Meridian' paid him half up front to 'test whether the gate schedule could be moved without anyone noticing'. He found Saoirse's badge in the canteen and kept it. He didn't think about the tide. He's crying. I've sent him home."}
+  ],
+  "events": [
+    {"id": "purge", "at": 35, "when": {"flag": "staff_briefed"},
+     "do": [
+       {"delete_file": {"host": "door-sys", "path": "/var/log/carpark.log"}},
+       {"add_file": {"host": "door-sys", "path": "/var/log/admin.log", "text": "2031-03-17 08:50:12 carpark.log cleared by=maint-shared from=console-A"}},
+       {"notice": "door-sys: the car park log was cleared"}
+     ]},
+    {"id": "restart", "at": 45, "do": [{"notice": "gate-ctl3 restarted for scheduled maintenance: its live session list is gone"}]}
+  ],
+  "evidence": [
+    {"id": "ev_diff", "host": "gate-ctl3", "path": "/etc/gate/schedule.conf", "line_contains": "close_at = 03:55", "label": "Closing moved to 03:55", "kind": "what"},
+    {"id": "ev_write", "host": "gate-ctl3", "path": "/var/log/gate.log", "line_contains": "config write schedule.conf", "label": "Schedule written from console B", "kind": "when"},
+    {"id": "ev_shared", "host": "gate-ctl3", "path": "/var/log/gate.log", "line_contains": "opened on console-B as maint-shared", "label": "Session under the shared account", "kind": "how"},
+    {"id": "ev_session", "host": "gate-ctl3", "path": "/run/sessions", "line_contains": "unlock_card=0412", "label": "Console B unlocked with card 0412", "kind": "how"},
+    {"id": "ev_note", "host": "gate-ctl3", "path": "/home/maint-shared/.cache/msg", "label": "Encoded note about a payment", "kind": "other"},
+    {"id": "ev_badge", "host": "door-sys", "path": "/var/log/badge.log", "line_contains": "door=B-wing in card=0412", "label": "Card 0412 entered B-wing at night", "kind": "who"},
+    {"id": "ev_pumphall", "host": "door-sys", "path": "/var/log/badge.log", "line_contains": "reader=pump-hall card=0377", "label": "Noor at the pump hall during the change", "kind": "who"},
+    {"id": "ev_lost", "host": "door-sys", "path": "/etc/cards.txt", "line_contains": "REPORTED LOST", "label": "Card 0412 reported lost, never disabled", "kind": "how"},
+    {"id": "ev_carpark", "host": "door-sys", "path": "/var/log/carpark.log", "line_contains": "carpark-in card=0412", "label": "Card 0412 at the car park barrier, with a plate", "kind": "who"},
+    {"id": "ev_permit", "host": "ops-files", "path": "/srv/fleet/permits.txt", "line_contains": "{{plate}}", "label": "Whose car that plate is", "kind": "who"}
+  ],
+  "questions": [
+    {"id": "q_what", "prompt": "What did the change do?", "kind": "choice",
+     "options": ["Moved gate 3's night closing from 01:40 to 03:55", "Switched gate 3 off", "Raised the flood alarm level", "Deleted the schedule backup"],
+     "answer": ["Moved gate 3's night closing from 01:40 to 03:55"], "evidence": ["ev_diff"], "points": 15},
+    {"id": "q_when", "prompt": "When was the new schedule written?", "kind": "time", "answer": ["{{change_time}}"], "evidence": ["ev_write"], "points": 15},
+    {"id": "q_card", "prompt": "Which badge card unlocked console B for that session?", "kind": "text", "answer": ["0412"], "evidence": ["ev_session", "ev_pumphall"], "points": 20},
+    {"id": "q_who", "prompt": "Who made the change?", "kind": "choice",
+     "options": ["Iker Baptiste", "Noor Haddad", "Lev Andersen", "Saoirse Quinn"],
+     "answer": ["Iker Baptiste"], "evidence": ["ev_carpark", "ev_permit"], "points": 30, "fatal": true},
+    {"id": "q_weak", "prompt": "What let the change hide behind someone else's name?", "kind": "choice",
+     "options": ["An account shared by four people, and a lost card that was never disabled", "An unpatched controller", "A weak firewall", "Missing backups"],
+     "answer": ["An account shared by four people, and a lost card that was never disabled"], "evidence": ["ev_lost", "ev_shared"], "points": 20},
+    {"id": "q_paid", "prompt": "Who paid for the change? (One word, from the note in the maintenance home folder.)", "kind": "text", "answer": ["Meridian"], "evidence": ["ev_note"], "points": 10}
+  ],
+  "outcomes": [
+    {"id": "wrongful", "when": {"wrongful": true}, "title": "Wrongful accusation", "stamp": "FAILED", "failed": true, "rep": {"city": -2},
+     "text": "The report named a technician who did not touch the schedule. The Authority suspends the wrong person for a week before the error is found, and stops returning the Desk's calls."},
+    {"id": "quiet_full", "when": {"all": [{"score_at_least": 80}, {"flag": "kept_quiet"}]}, "title": "High water, clean record", "stamp": "SOLVED", "xp": 100,
+     "rep": {"city": 2}, "campaign_flags": {"tidal_trust": true, "meridian_seen": true},
+     "text": "The card was Saoirse's, the car was Iker's, the session list proved the rest before the controller restarted. The Authority disables lost cards the same hour now, and maint-shared is gone: four technicians, four accounts. Marta forwards your report to the City with one line: 'Read the last page.' The last page says Meridian."},
+    {"id": "noisy_full", "when": {"score_at_least": 80}, "title": "Right answer, rough morning", "stamp": "SOLVED", "xp": 85,
+     "rep": {"city": 1}, "campaign_flags": {"meridian_seen": true},
+     "text": "You found him, but the early briefing cost a log and a morning. The Authority is grateful and a little bruised. Lost cards are now disabled the same hour, and the shared account is retired. The name Meridian goes into the Desk's notes."},
+    {"id": "partial", "title": "Closed with gaps", "stamp": "CLOSED", "xp": 40,
+     "text": "The report shows what changed and when, but not convincingly who or how. The Authority will have to run its own inquiry."}
+  ],
+  "walkthrough": [
+    {"read": "brief"},
+    {"cmd": "connect gate-ctl3"},
+    {"cmd": "cat /run/sessions"},
+    {"tag_grep": ["/run/sessions", "unlock_card=0412"]},
+    {"cmd": "diff /etc/gate/schedule.conf.bak /etc/gate/schedule.conf"},
+    {"tag_grep": ["/etc/gate/schedule.conf", "close_at = 03:55"]},
+    {"tag_grep": ["/var/log/gate.log", "config write schedule.conf"]},
+    {"tag_grep": ["/var/log/gate.log", "opened on console-B as maint-shared"]},
+    {"cmd": "ls -a /home/maint-shared/.cache"},
+    {"cmd": "decode caesar all /home/maint-shared/.cache/msg"},
+    {"cmd": "tag /home/maint-shared/.cache/msg"},
+    {"choose": ["marta1", "quiet"]},
+    {"cmd": "connect door-sys"},
+    {"tag_grep": ["/var/log/badge.log", "door=B-wing in card=0412"]},
+    {"tag_grep": ["/var/log/badge.log", "reader=pump-hall card=0377"]},
+    {"tag_grep": ["/etc/cards.txt", "REPORTED LOST"]},
+    {"tag_grep": ["/var/log/carpark.log", "carpark-in card=0412"]},
+    {"cmd": "connect ops-files"},
+    {"tag_grep": ["/srv/fleet/permits.txt", "{{plate}}"]},
+    {"answer": ["q_what", "1"]},
+    {"answer": ["q_when", "{{change_time}}"]},
+    {"answer": ["q_card", "0412"]},
+    {"answer": ["q_who", "Iker Baptiste"]},
+    {"answer": ["q_weak", "1"]},
+    {"answer": ["q_paid", "Meridian"]},
+    {"file": true},
+    {"expect": "quiet_full"}
+  ]
+}

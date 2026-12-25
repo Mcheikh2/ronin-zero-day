@@ -1,0 +1,228 @@
+{
+  "format": "ronin-zero-day-mission",
+  "format_version": 1,
+  "id": "m5_zero_day",
+  "title": "Zero Day",
+  "client": "The Inkwell Desk",
+  "summary": "The relay seized from the broker called Meridian is in the Desk's own archive, and its log no longer matches the hash in the seizure report. Someone has touched the evidence.",
+  "order": 5,
+  "final": true,
+  "requires": {"completed": ["m2_low_tide", "m3_quiet_ward"], "rank": 1},
+  "start_time": "2031-03-30 09:00",
+  "deadline_minutes": 540,
+  "vars": [
+    {"name": "pay_time", "time": ["2031-03-24 22:05", "2031-03-24 22:40"]},
+    {"name": "true_pay", "value": "{{pay_time|minus:7}}"},
+    {"name": "shift", "int": [3, 22]},
+    {"name": "ledger_caesar", "encode": {"cipher": "caesar", "key": "{{shift}}", "text": [
+      "MERIDIAN LEDGER, FIRST QUARTER",
+      "TIDE GATE 3 SCHEDULE TEST: 4000 PAID",
+      "HALCYON WARD C LIST: 9000 PAID",
+      "COURIER DRAFTS LINK: 6000 PAID",
+      "CLIENT: VEY HOLDINGS (HARBOUR BIDS)",
+      "INSIDE: D.R. AT CITY IT, 5000 A MONTH"
+    ]}},
+    {"name": "ledger_b64", "encode": {"cipher": "base64", "text": "{{ledger_caesar}}"}},
+    {"name": "relay_original", "value": [
+      "2031-03-24 20:11:02 relay from=203.0.113.41 to=meridian-drop size=2210",
+      "2031-03-24 21:02:45 relay from=198.51.100.230 to=meridian-drop size=4810",
+      "2031-03-24 21:58:13 relay from=203.0.113.41 to=meridian-drop size=650",
+      "{{pay_time}} relay from=city-it-14 to=meridian-drop note=payment-schedule size=1840",
+      "{{pay_time|plus:2}} relay from=city-it-14 to=meridian-drop note=archive-access size=900",
+      "2031-03-24 22:51:30 relay from=meridian-drop to=203.0.113.77 size=7720",
+      "2031-03-25 21:34:09 relay from=198.51.100.81 to=meridian-drop size=310",
+      "2031-03-26 08:15:00 relay from=meridian-drop to=203.0.113.77 size=1260"
+    ]},
+    {"name": "relay_tampered", "value": [
+      "2031-03-24 20:11:02 relay from=203.0.113.41 to=meridian-drop size=2210",
+      "2031-03-24 21:02:45 relay from=198.51.100.230 to=meridian-drop size=4810",
+      "2031-03-24 21:58:13 relay from=203.0.113.41 to=meridian-drop size=650",
+      "2031-03-24 22:51:30 relay from=meridian-drop to=203.0.113.77 size=7720",
+      "2031-03-25 21:34:09 relay from=198.51.100.81 to=meridian-drop size=310",
+      "2031-03-26 08:15:00 relay from=meridian-drop to=203.0.113.77 size=1260"
+    ]},
+    {"name": "orig_hash", "sha256": "{{relay_original}}"}
+  ],
+  "hosts": [
+    {"id": "desk-archive", "name": "desk-archive", "address": "198.51.100.90", "scope": "in", "role": "the Desk's evidence archive",
+     "desc": "The Inkwell Desk's evidence archive: seized images, reports, the custody log.",
+     "files": [
+       {"path": "/cases/relay-07/seizure-report.txt", "owner": "i.okafor", "mtime": "2031-03-28 16:40",
+        "text": [
+          "SEIZURE REPORT: relay-07",
+          "seized:     2031-03-28 16:20 by I. Okafor, witnessed by O. Brandt (City IT)",
+          "authority:  court order VC-2031-118",
+          "image:      relay-07.img, opened read-only",
+          "relay.log sha256 {{orig_hash}}",
+          "stored:     archive vault 2"
+        ]},
+       {"path": "/var/log/custody.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "2031-03-28 16:31:02 check-in relay-07.img by=i.okafor mode=read-only",
+          "2031-03-29 09:10:44 open relay-07.img by=t.marsh mode=read-only",
+          "2031-03-29 09:42:10 close relay-07.img by=t.marsh",
+          "2031-03-29 19:40:12 open relay-07.img by=d.renner mode=read-write grant=temporary",
+          "2031-03-29 19:52:31 write relay-07.img:/var/log/relay.log by=d.renner",
+          "2031-03-29 19:55:02 close relay-07.img by=d.renner"
+        ],
+        "noise": {"count": 50, "from": "2031-03-01 08:00", "to": "2031-03-30 08:30",
+          "lines": ["{{t}} open {{img}} by={{who}} mode=read-only", "{{t}} close {{img}} by={{who}}"],
+          "pools": {"img": ["pell-mail.img", "gate-ctl3.img", "halcyon-files.img", "courier-print.img"], "who": ["i.okafor", "t.marsh"]}}},
+       {"path": "/etc/archive/grants.txt", "owner": "root",
+        "text": [
+          "# temporary access grants",
+          "2031-03-29 19:30-20:30  d.renner (Dana Renner, City IT liaison)  read-write on relay-07.img  approved by: phone call, no ticket"
+        ]}
+     ]},
+    {"id": "relay-07", "name": "relay-07", "address": "192.0.2.70", "scope": "in", "role": "Meridian's seized relay (image)",
+     "desc": "The image of the relay seized on 28 March, mounted from the archive. Court order VC-2031-118.",
+     "files": [
+       {"path": "/var/log/relay.log", "owner": "relay", "mtime": "2031-03-29 19:52", "text": "{{relay_tampered}}"},
+       {"path": "/var/backups/relay.log.1", "owner": "relay", "mtime": "2031-03-28 03:00", "text": "{{relay_original}}"},
+       {"path": "/etc/clock.txt", "owner": "root",
+        "text": [
+          "clock source: local, not synchronised since 2031-02-14",
+          "offset measured at seizure: this server's clock runs 7 minutes fast"
+        ]},
+       {"path": "/srv/relay/ledger.b64", "owner": "relay", "mtime": "2031-03-27 23:10", "text": "{{ledger_b64}}"},
+       {"path": "/srv/relay/README", "owner": "relay", "text": "relay for M. Messages are deleted after seven days. Keep the ledger encoded."}
+     ]},
+    {"id": "city-it-14", "name": "city-it-14", "address": "198.51.100.114", "scope": "consent", "consent_flag": "city_consent", "role": "a City IT workstation",
+     "desc": "A City of Varrow workstation. Opened with the City IT director's written consent.",
+     "files": [
+       {"path": "/etc/assigned.txt", "owner": "root", "text": "city-it-14  assigned to: Dana Renner, City IT liaison to the Inkwell Desk"},
+       {"path": "/var/log/session.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "2031-03-29 19:38:05 remote session to desk-archive user=d.renner",
+          "2031-03-29 19:56:10 remote session closed user=d.renner"
+        ],
+        "noise": {"count": 30, "from": "2031-03-20 08:00", "to": "2031-03-29 18:00",
+          "lines": ["{{t}} remote session to {{dest}} user=d.renner", "{{t}} sign-in user=d.renner"],
+          "pools": {"dest": ["city-mail", "permits-db", "payroll-web"]}}},
+       {"path": "/home/d.renner/drafts/to-m.txt", "owner": "d.renner", "mtime": "2031-03-29 20:02",
+        "text": "M. The copy at the Desk is clean now. Same terms as the tide gate. D."}
+     ]},
+    {"id": "vey-holdings", "name": "vey-holdings", "address": "203.0.113.77", "scope": "out", "role": "Vey Holdings' own servers",
+     "desc": "A private company's servers: out of scope. That is the City's job, with a warrant.", "files": []}
+  ],
+  "links": [["quire", "desk-archive"], ["desk-archive", "relay-07"], ["quire", "city-it-14"], ["relay-07", "vey-holdings"]],
+  "messages": [
+    {"id": "brief", "thread": "brief", "from": "Ines Okafor", "subject": "Our own evidence", "at": 0,
+     "body": [
+       "On Friday we seized the relay that Meridian used: you have seen its name in three cases now. The image is in our archive.",
+       "",
+       "This morning the relay log on that image does not hash to the value in my seizure report. Someone has altered our evidence, inside our own archive.",
+       "",
+       "Find out which copy changed, who changed it, what was removed and what the relay was for. Osei Brandt, the City's IT director, can open City machines for us if you ask him in writing. Vey Holdings' servers are not ours to touch.",
+       "",
+       "This one is personal. Be careful.",
+       "",
+       "Ines"
+     ]},
+    {"id": "theo1", "thread": "theo", "channel": "chat", "from": "Theo Marsh", "subject": "The image", "at": 3,
+     "body": "Theo. I opened the image on Saturday morning to start the timeline, read-only, I swear. I didn't hash anything. Sorry."},
+    {"id": "brandt1", "thread": "brandt", "from": "Osei Brandt", "subject": "City machines", "at": 12,
+     "body": [
+       "Ines says you may need to look at one of ours. Name the machine and I will give written consent for it, and only it.",
+       "",
+       "Osei Brandt, City IT"
+     ],
+     "choices": [
+       {"id": "ask14", "label": "Please give consent for city-it-14.", "reply": "Thank you. Please give written consent for city-it-14.", "set": {"city_consent": true}},
+       {"id": "notyet", "label": "Not yet, thank you.", "reply": "Not yet, thank you. I'll write if I need one."}
+     ]},
+    {"id": "renner1", "thread": "renner", "channel": "chat", "from": "Dana Renner", "subject": "Archive grants", "at": 30, "when": {"evidence": "ev_custody"},
+     "body": "Dana Renner, City IT. I hear you're looking at Friday's archive grant. Your colleague asked me to repair a corrupt line in the relay log; it's all in order. Happy to walk you through it."},
+    {"id": "final1", "thread": "final", "from": "Ines Okafor", "subject": "Who gets it", "at": 50,
+     "body": [
+       "Whatever we find, Vey Holdings' lawyers will be at the door by evening. Who gets the report first?",
+       "",
+       "Ines"
+     ],
+     "choices": [
+       {"id": "to_city", "label": "The City, first and only.", "reply": "The City, first and only. They have the power to act.", "set": {"to_city": true}, "rep": {"city": 1}},
+       {"id": "to_press", "label": "The Courier, first.", "reply": "The Courier, first. If the City is compromised, daylight is the safest place.", "set": {"to_press": true}, "rep": {"press": 1}},
+       {"id": "to_both", "label": "Both, the same hour, with the same evidence.", "reply": "Both, at the same hour, with the same evidence. Nobody gets to bury it and nobody gets it first.", "set": {"to_both": true}}
+     ]}
+  ],
+  "events": [
+    {"id": "reimage", "at": 75,
+     "do": [
+       {"delete_file": {"host": "city-it-14", "path": "/home/d.renner/drafts/to-m.txt"}},
+       {"notice": "city-it-14 was reinstalled by a remote order: its drafts folder is gone"}
+     ]}
+  ],
+  "evidence": [
+    {"id": "ev_report", "host": "desk-archive", "path": "/cases/relay-07/seizure-report.txt", "line_contains": "relay.log sha256", "label": "The hash recorded at seizure", "kind": "what"},
+    {"id": "ev_custody", "host": "desk-archive", "path": "/var/log/custody.log", "line_contains": "by=d.renner mode=read-write", "label": "d.renner opened the image for writing", "kind": "who"},
+    {"id": "ev_write", "host": "desk-archive", "path": "/var/log/custody.log", "line_contains": "write relay-07.img", "label": "The relay log was written on 29 March", "kind": "how"},
+    {"id": "ev_grant", "host": "desk-archive", "path": "/etc/archive/grants.txt", "line_contains": "no ticket", "label": "Write access granted on a phone call", "kind": "how"},
+    {"id": "ev_tampered", "host": "relay-07", "path": "/var/log/relay.log", "label": "The altered relay log (its hash no longer matches)", "kind": "what"},
+    {"id": "ev_removed", "host": "relay-07", "path": "/var/backups/relay.log.1", "line_contains": "note=payment-schedule", "label": "Removed line: city-it-14 sent a payment schedule", "kind": "what"},
+    {"id": "ev_clock", "host": "relay-07", "path": "/etc/clock.txt", "line_contains": "minutes fast", "label": "The relay's clock ran 7 minutes fast", "kind": "when"},
+    {"id": "ev_ledger", "host": "relay-07", "path": "/srv/relay/ledger.b64", "label": "Meridian's ledger, encoded twice", "kind": "who"},
+    {"id": "ev_session14", "host": "city-it-14", "path": "/var/log/session.log", "line_contains": "remote session to desk-archive", "label": "city-it-14 reached the archive that evening", "kind": "who"},
+    {"id": "ev_note14", "host": "city-it-14", "path": "/home/d.renner/drafts/to-m.txt", "label": "'The copy at the Desk is clean now'", "kind": "who"}
+  ],
+  "questions": [
+    {"id": "q_tamper", "prompt": "Which copy of the relay log was altered after the seizure?", "kind": "choice",
+     "options": ["/var/log/relay.log", "/var/backups/relay.log.1", "Neither: both match the seizure report"],
+     "answer": ["/var/log/relay.log"], "evidence": ["ev_report", "ev_tampered"], "points": 15},
+    {"id": "q_by", "prompt": "Which account wrote to the archived image?", "kind": "text", "answer": ["d.renner"], "evidence": ["ev_custody", "ev_write"], "points": 15},
+    {"id": "q_removed", "prompt": "Which machine's traffic was removed from the log? (host name)", "kind": "text", "answer": ["city-it-14"], "evidence": ["ev_removed"], "points": 15},
+    {"id": "q_true_time", "prompt": "At what true time did that machine send the payment schedule? (Mind the relay's clock.)", "kind": "time", "answer": ["{{true_pay}}"], "evidence": ["ev_clock"], "points": 15},
+    {"id": "q_buyer", "prompt": "Who is Meridian's client, according to its ledger?", "kind": "text", "answer": ["Vey Holdings", "Vey"], "evidence": ["ev_ledger"], "points": 15},
+    {"id": "q_inside", "prompt": "Who inside the City helped Meridian?", "kind": "choice",
+     "options": ["Dana Renner, City IT liaison", "Osei Brandt, City IT director", "Theo Marsh, of this Desk"],
+     "answer": ["Dana Renner, City IT liaison"], "evidence": ["ev_custody", "ev_session14", "ev_note14"], "points": 25, "fatal": true}
+  ],
+  "outcomes": [
+    {"id": "wrongful", "when": {"wrongful": true}, "title": "Wrongful accusation", "stamp": "FAILED", "failed": true, "ending": "disgraced", "rep": {"city": -3},
+     "text": "The report named the wrong person. Vey Holdings' lawyers take it apart in an afternoon, the court order is questioned, and the relay image is ruled inadmissible. The Desk closes its doors by summer."},
+    {"id": "zero_day", "when": {"all": [{"flag": "to_both"}, {"rep_at_least": {"city": 2, "press": 2}}, {"score_at_least": 80}]}, "title": "Zero Day", "stamp": "SOLVED", "xp": 150, "ending": "zero_day",
+     "rep": {"city": 2, "press": 2},
+     "text": "At nine the next morning the City and the Courier hold the same report, the same hashes and the same ledger. Dana Renner is suspended before lunch. Vey Holdings' harbour bids are frozen pending inquiry, and the Courier prints the harbour ledger with Lantern still unnamed. The Desk's archive now needs two signatures and a ticket to open anything for writing. Ines frames the seizure report, hash and all."},
+    {"id": "front_page", "when": {"all": [{"any": [{"flag": "to_press"}, {"flag": "to_both"}]}, {"campaign_flag": "courier_ally"}, {"score_at_least": 80}]}, "title": "Front page", "stamp": "SOLVED", "xp": 120, "ending": "front_page",
+     "rep": {"press": 2},
+     "text": "Wren's harbour ledger runs across the front page with your hashes in a sidebar. The City acts a day later, embarrassed into it. Vey Holdings withdraws its bids. Some at City Hall will not forget who went to the paper first."},
+    {"id": "ledger_closes", "when": {"all": [{"any": [{"flag": "to_city"}, {"flag": "to_both"}]}, {"rep_at_least": {"city": 2}}, {"score_at_least": 80}]}, "title": "The ledger closes", "stamp": "SOLVED", "xp": 120, "ending": "ledger_closes",
+     "rep": {"city": 2},
+     "text": "The City trusts the Desk's work: Dana Renner is suspended, the relay ledger goes to the prosecutor, and Vey Holdings' bids are quietly withdrawn. Nobody outside City Hall hears much about it, which is how City Hall likes it."},
+    {"id": "buried", "when": {"score_at_least": 80}, "title": "Buried", "stamp": "SOLVED", "xp": 90, "ending": "buried",
+     "text": "The report is right, and it goes where nobody trusts the Desk enough to act on it fast. Dana Renner resigns 'for personal reasons'. Vey Holdings buys the rope works in June."},
+    {"id": "loose_ends", "title": "Loose ends", "stamp": "CLOSED", "xp": 50, "ending": "loose_ends",
+     "text": "The report has holes, and Vey Holdings' lawyers find every one of them. The tampering is proved, the rest is argued away. The Desk survives; Meridian changes its name."}
+  ],
+  "walkthrough": [
+    {"read": "brief"},
+    {"cmd": "connect desk-archive"},
+    {"cmd": "cat /cases/relay-07/seizure-report.txt"},
+    {"tag_grep": ["/cases/relay-07/seizure-report.txt", "relay.log sha256"]},
+    {"cmd": "connect relay-07"},
+    {"cmd": "hash /var/log/relay.log /var/backups/relay.log.1"},
+    {"cmd": "tag /var/log/relay.log"},
+    {"cmd": "diff /var/backups/relay.log.1 /var/log/relay.log"},
+    {"tag_grep": ["/var/backups/relay.log.1", "note=payment-schedule"]},
+    {"tag_grep": ["/etc/clock.txt", "minutes fast"]},
+    {"cmd": "decode base64 /srv/relay/ledger.b64 | decode caesar all"},
+    {"cmd": "decode base64 /srv/relay/ledger.b64 | decode caesar {{shift}}"},
+    {"cmd": "tag /srv/relay/ledger.b64"},
+    {"cmd": "connect desk-archive"},
+    {"tag_grep": ["/var/log/custody.log", "by=d.renner mode=read-write"]},
+    {"tag_grep": ["/var/log/custody.log", "write relay-07.img"]},
+    {"tag_grep": ["/etc/archive/grants.txt", "no ticket"]},
+    {"choose": ["brandt1", "ask14"]},
+    {"cmd": "connect city-it-14"},
+    {"tag_grep": ["/var/log/session.log", "remote session to desk-archive"]},
+    {"cmd": "tag /home/d.renner/drafts/to-m.txt"},
+    {"choose": ["final1", "to_both"]},
+    {"answer": ["q_tamper", "1"]},
+    {"answer": ["q_by", "d.renner"]},
+    {"answer": ["q_removed", "city-it-14"]},
+    {"answer": ["q_true_time", "{{true_pay}}"]},
+    {"answer": ["q_buyer", "Vey Holdings"]},
+    {"answer": ["q_inside", "1"]},
+    {"file": true},
+    {"expect": "buried"}
+  ]
+}

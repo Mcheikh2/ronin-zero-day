@@ -271,11 +271,11 @@ static func validate(raw: Variant) -> Dictionary:
 		if var_names.has(name) or name == "t":
 			v.errs.append("%s: variable '%s' is defined twice or reserved" % [where, name])
 		var kinds := 0
-		for k in ["choose", "int", "ip", "time", "encode", "value"]:
+		for k in ["choose", "int", "ip", "time", "encode", "value", "sha256"]:
 			if d.has(k):
 				kinds += 1
 		if kinds != 1:
-			v.errs.append("%s: give exactly one of choose, int, ip, time, encode, value" % where)
+			v.errs.append("%s: give exactly one of choose, int, ip, time, encode, value, sha256" % where)
 		if d.has("choose"):
 			var opts := v.list(d, "choose", where, 1, 40)
 			for o in opts:
@@ -301,7 +301,9 @@ static func validate(raw: Variant) -> Dictionary:
 			v.opt_str(e, "key", where + ".encode", 64)
 			v.req_str(e, "text", where + ".encode", 4000, false)
 		elif d.has("value"):
-			v.opt_str(d, "value", where, 400, false)
+			v.opt_str(d, "value", where, 8000, false)
+		elif d.has("sha256"):
+			v.opt_str(d, "sha256", where, 400, false)
 		var_names[name] = true
 
 	# Hosts and files ----------------------------------------------------------------------------

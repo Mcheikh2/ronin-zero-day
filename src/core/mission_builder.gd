@@ -31,6 +31,8 @@ static func resolve_vars(mission: Dictionary, rng: RandomNumberGenerator) -> Dic
 			vars[name] = str(r["text"]) if r["ok"] else "[encode error: %s]" % r["error"]
 		elif d.has("value"):
 			vars[name] = fill(str(d["value"]), vars)
+		elif d.has("sha256"):
+			vars[name] = fill(str(d["sha256"]), vars).sha256_text()
 	return vars
 
 

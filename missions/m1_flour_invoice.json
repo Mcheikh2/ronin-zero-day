@@ -1,0 +1,251 @@
+{
+  "format": "ronin-zero-day-mission",
+  "format_version": 1,
+  "id": "m1_flour_invoice",
+  "title": "The Flour Invoice",
+  "client": "Pell & Daughters Bakery",
+  "summary": "A bakery paid its flour supplier's invoice into a new bank account. The supplier never changed its details. Trace the false invoice to its sender.",
+  "order": 1,
+  "start_time": "2031-03-12 08:00",
+  "deadline_minutes": 420,
+  "vars": [
+    {"name": "fraud_domain", "choose": ["ardenmi1l.example", "arden-mill.example", "ardenmills.example", "ardenmil.example"]},
+    {"name": "attacker_ip", "ip": "203.0.113.0/24"},
+    {"name": "phish_time", "time": ["2031-03-10 23:12", "2031-03-10 23:34"]},
+    {"name": "login_time", "value": "{{phish_time|plus:4}}"},
+    {"name": "rule_time", "value": "{{phish_time|plus:7}}"},
+    {"name": "invoice_time", "time": ["2031-03-11 06:02", "2031-03-11 06:40"]},
+    {"name": "acct", "int": [1000, 9999]},
+    {"name": "details_b64", "encode": {"cipher": "base64", "text": "PAYMENT DETAILS UPDATED\nBank: Harbour Mutual, Varrow\nAccount: 88-1043-{{acct}}\nPlease use this account for invoice 3107 and every later invoice.\nArden Mill Co. accounts"}}
+  ],
+  "hosts": [
+    {"id": "mail-pell", "name": "mail.pell", "address": "198.51.100.10", "scope": "in", "role": "bakery mail server",
+     "desc": "The bakery's small mail server. It logs sign-ins, deliveries and mailbox rules.",
+     "files": [
+       {"path": "/var/log/mail.log", "owner": "root", "sort_lines": true, "mtime": "2031-03-12 07:58",
+        "text": [
+          "2031-03-09 07:12:03 deliver from=orders@ardenmill.example to=rosa@pell.example subject=\"Invoice 3107\"",
+          "{{phish_time|minus:31}} deliver from=it-support@{{fraud_domain}} to=rosa@pell.example subject=\"Your webmail password expires today\"",
+          "{{login_time}} auth ok user=rosa from={{attacker_ip}} client=webmail",
+          "{{rule_time}} rule-create mailbox=rosa rule=3 action=forward to=archive@{{fraud_domain}} client=webmail",
+          "{{invoice_time}} deliver from=orders@{{fraud_domain}} to=rosa@pell.example subject=\"Invoice 3107 - UPDATED bank details\"",
+          "{{invoice_time|plus:1}} rule-forward mailbox=rosa rule=3 to=archive@{{fraud_domain}}"
+        ],
+        "noise": {"count": 280, "from": "2031-03-08 06:00", "to": "2031-03-12 07:50",
+          "lines": [
+            "{{t}} auth ok user={{user}} from={{lan}} client={{client}}",
+            "{{t}} auth ok user={{user}} from={{lan}} client={{client}}",
+            "{{t}} auth ok user={{user}} from={{lan}} client={{client}}",
+            "{{t}} auth fail user={{user}} from={{lan}} client={{client}}",
+            "{{t}} deliver from={{sender}} to={{rcpt}}@pell.example subject=\"{{subj}}\"",
+            "{{t}} deliver from={{sender}} to={{rcpt}}@pell.example subject=\"{{subj}}\""
+          ],
+          "pools": {
+            "user": ["rosa", "nell", "ada", "orders"],
+            "lan": {"ip": "198.51.100.0/24"},
+            "client": ["webmail", "desktop", "phone"],
+            "sender": ["news@varrowmarket.example", "billing@harbourpower.example", "tom@pell.example", "ada@pell.example", "orders@ardenmill.example", "eggs@hollowfarm.example"],
+            "rcpt": ["rosa", "nell", "ada", "orders"],
+            "subj": ["Order confirmation", "Weekly market list", "Power bill March", "Shift swap?", "Re: rye starter", "Delivery slots", "Egg order"]
+          }}},
+       {"path": "/srv/mail/rosa/rules.cfg", "owner": "rosa", "mtime": "{{rule_time}}",
+        "text": [
+          "# mailbox rules for rosa@pell.example",
+          "rule 1: if from contains \"varrowmarket\" move to \"Market\"",
+          "rule 2: if subject contains \"power bill\" flag",
+          "rule 3: if subject contains \"invoice\" forward to archive@{{fraud_domain}}   # created {{rule_time|hm}} via webmail"
+        ]},
+       {"path": "/srv/mail/rosa/inbox/0129.eml", "owner": "rosa", "mtime": "{{phish_time|minus:31}}",
+        "text": [
+          "From: IT Support <it-support@{{fraud_domain}}>",
+          "To: rosa@pell.example",
+          "Date: {{phish_time|minus:31}}",
+          "Subject: Your webmail password expires today",
+          "",
+          "Dear user,",
+          "your webmail password expires today. To keep your mailbox open, confirm",
+          "your password at the page below before midnight.",
+          "",
+          "    https://login.{{fraud_domain}}/webmail",
+          "",
+          "IT Support"
+        ]},
+       {"path": "/srv/mail/rosa/inbox/0131.eml", "owner": "rosa", "mtime": "2031-03-09 07:12",
+        "text": [
+          "From: Arden Mill Co. <orders@ardenmill.example>",
+          "To: rosa@pell.example",
+          "Date: 2031-03-09 07:12:03",
+          "Subject: Invoice 3107",
+          "",
+          "Hello Rosa,",
+          "please find invoice 3107 for 40 sacks of stoneground rye.",
+          "Amount due: 4,800 crowns, by 14 March.",
+          "Bank: Varrow Mutual, account 41-2208-7715 (unchanged).",
+          "",
+          "Thank you, Arden Mill Co."
+        ]},
+       {"path": "/srv/mail/rosa/inbox/0134.eml", "owner": "rosa", "mtime": "{{invoice_time}}",
+        "text": [
+          "From: Arden Mill Co. <orders@{{fraud_domain}}>",
+          "Reply-To: orders@{{fraud_domain}}",
+          "To: rosa@pell.example",
+          "Date: {{invoice_time}}",
+          "Subject: Invoice 3107 - UPDATED bank details",
+          "",
+          "Hello Rosa,",
+          "our bank has changed. Please pay invoice 3107 (4,800 crowns) to the",
+          "account in the attached file. The old account is closed.",
+          "",
+          "Attachment: 0134-payment-details.b64 (base64)",
+          "",
+          "Thank you, Arden Mill Co."
+        ]},
+       {"path": "/srv/mail/rosa/inbox/0134-payment-details.b64", "owner": "rosa", "mtime": "{{invoice_time}}", "text": "{{details_b64}}"},
+       {"path": "/srv/mail/rosa/sent/0091.eml", "owner": "rosa", "mtime": "{{invoice_time|plus:95}}",
+        "text": [
+          "From: Rosa Pell <rosa@pell.example>",
+          "To: orders@{{fraud_domain}}",
+          "Date: {{invoice_time|plus:95}}",
+          "Subject: Re: Invoice 3107 - UPDATED bank details",
+          "",
+          "Paid this morning to the new account. Same order next month please.",
+          "Rosa"
+        ]}
+     ]},
+    {"id": "till-01", "name": "till-01", "address": "198.51.100.24", "scope": "in", "role": "shop counter PC",
+     "desc": "The counter PC. Rosa reads mail here between customers; the delivery driver logs his rounds on it.",
+     "files": [
+       {"path": "/var/log/till-logins.log", "owner": "root",
+        "text": [
+          "2031-03-10 06:01:12 login rosa",
+          "2031-03-10 14:30:05 logout rosa",
+          "2031-03-10 18:40:44 login mattie",
+          "2031-03-10 19:05:20 logout mattie",
+          "2031-03-10 22:58:12 login rosa",
+          "2031-03-11 00:10:31 logout rosa",
+          "2031-03-11 06:03:55 login rosa",
+          "2031-03-11 13:47:02 logout rosa"
+        ]},
+       {"path": "/home/rosa/browser/history.log", "owner": "rosa",
+        "text": [
+          "2031-03-10 21:02:11 visit https://www.varrowmarket.example/list",
+          "2031-03-10 23:01:40 visit https://mail.pell.example/",
+          "{{phish_time}} visit https://login.{{fraud_domain}}/webmail",
+          "{{phish_time|plus:1}} form-submit https://login.{{fraud_domain}}/webmail fields=user,password",
+          "2031-03-11 07:30:40 visit https://mail.pell.example/"
+        ]},
+       {"path": "/home/mattie/rounds.txt", "owner": "mattie",
+        "text": ["10 Mar: Quay St, Hollow Farm, Market Hall, back 18:35", "11 Mar: Quay St, Pier Road, back 12:10"]}
+     ]},
+    {"id": "bank", "name": "harbour-mutual", "address": "192.0.2.15", "scope": "out", "role": "the bank (not our client)",
+     "desc": "The bank's systems belong to the bank.", "files": []}
+  ],
+  "links": [["quire", "mail-pell"], ["mail-pell", "till-01"], ["mail-pell", "bank"]],
+  "messages": [
+    {"id": "brief", "thread": "brief", "from": "Ines Okafor", "subject": "New case: The Flour Invoice", "at": 0,
+     "body": [
+       "Morning. Your first case for the Desk.",
+       "",
+       "Rosa Pell runs Pell & Daughters, a bakery on Quay Street. On Tuesday she paid invoice 3107 from her flour supplier, Arden Mill, into a new bank account. Arden Mill says it never changed its details.",
+       "",
+       "Find out what happened, how, and who sent the false invoice. The bakery's mail server (mail.pell) and the counter PC (till-01) are in scope. The bank is not: we ask banks, we don't open them.",
+       "",
+       "Start in the terminal (Ctrl+T): 'help' lists the commands and 'net' the hosts. When a line proves something, tag it. An answer without evidence is an opinion. The report (Ctrl+R) holds the questions.",
+       "",
+       "Everything you open is a read-only copy. Nothing you type can harm the bakery.",
+       "",
+       "Ines"
+     ]},
+    {"id": "rosa1", "thread": "rosa", "channel": "chat", "from": "Rosa Pell", "subject": "The bank", "at": 6,
+     "body": "It's Rosa. The bank opens at nine. Should I ring them now and ask them to stop the payment, or wait until you know more?",
+     "choices": [
+       {"id": "call_now", "label": "Ring the bank now and ask them to recall the payment.", "reply": "Ring them now. Tell them the payment went to a fraudulent account and ask for a recall. The evidence can wait; the money can't.", "set": {"bank_called": true}, "rep": {"clients": 1}},
+       {"id": "wait", "label": "Wait until I have the full picture.", "reply": "Hold on until I've looked at the mail server. I'll come back to you.", "set": {"bank_waited": true}}
+     ]},
+    {"id": "rosa_ok", "thread": "rosa", "channel": "chat", "from": "Rosa Pell", "subject": "The bank", "at": 30, "when": {"flag": "bank_called"},
+     "body": "The bank caught the transfer before it left Harbour Mutual. They've frozen it. Thank you. What else do you need from me?"},
+    {"id": "rosa_late", "thread": "rosa", "channel": "chat", "from": "Rosa Pell", "subject": "The bank", "at": 70, "when": {"flag": "bank_waited"},
+     "body": "I rang the bank anyway. They say the money left the account an hour ago. They'll try to get it back, but they're not hopeful."},
+    {"id": "theo1", "thread": "theo", "channel": "chat", "from": "Theo Marsh", "subject": "A hunch", "at": 12,
+     "body": "Theo here. Bet it's the delivery driver, Mattie. He's on that counter PC every evening. Want me to put him in the report as a suspect?",
+     "choices": [
+       {"id": "check_first", "label": "Not without evidence. Check the counter PC's logins first.", "reply": "Logins first. A name in a report is a serious thing.", "set": {"theo_checked": true}},
+       {"id": "add_him", "label": "Yes, note him down as a suspect.", "reply": "Fine, note him down.", "set": {"theo_suspect": true}, "rep": {"clients": -1}}
+     ]},
+    {"id": "theo2", "thread": "theo", "channel": "chat", "from": "Theo Marsh", "subject": "A hunch", "at": 40, "when": {"flag": "theo_suspect"},
+     "body": "Uh. I may have mentioned Mattie to Rosa. She is not happy: he's her nephew, and he logged off hours before any of this."}
+  ],
+  "events": [],
+  "evidence": [
+    {"id": "ev_phish", "host": "mail-pell", "path": "/srv/mail/rosa/inbox/0129.eml", "label": "Fake password-expiry mail", "kind": "how"},
+    {"id": "ev_visit", "host": "till-01", "path": "/home/rosa/browser/history.log", "line_contains": "form-submit https://login.{{fraud_domain}}", "label": "Password typed into the fake login page", "kind": "how"},
+    {"id": "ev_login", "host": "mail-pell", "path": "/var/log/mail.log", "line_contains": "auth ok user=rosa from={{attacker_ip}}", "label": "Sign-in to Rosa's mailbox from outside", "kind": "who"},
+    {"id": "ev_rule", "host": "mail-pell", "path": "/srv/mail/rosa/rules.cfg", "line_contains": "forward to archive@{{fraud_domain}}", "label": "Rule forwarding invoices to the impostor", "kind": "how"},
+    {"id": "ev_invoice", "host": "mail-pell", "path": "/srv/mail/rosa/inbox/0134.eml", "label": "Invoice with changed bank details", "kind": "what"},
+    {"id": "ev_account", "host": "mail-pell", "path": "/srv/mail/rosa/inbox/0134-payment-details.b64", "label": "Encoded new bank details", "kind": "what"},
+    {"id": "ev_mattie", "host": "till-01", "path": "/var/log/till-logins.log", "line_contains": "logout mattie", "label": "Mattie signed off hours before", "kind": "who"}
+  ],
+  "questions": [
+    {"id": "q_sender", "prompt": "Which address sent the invoice with the changed bank details?", "kind": "text", "answer": ["orders@{{fraud_domain}}"], "evidence": ["ev_invoice"], "points": 20},
+    {"id": "q_ip", "prompt": "From which network address did the intruder sign in to Rosa's mailbox?", "kind": "text", "answer": ["{{attacker_ip}}"], "evidence": ["ev_login"], "points": 20},
+    {"id": "q_how", "prompt": "How did the intruder get Rosa's password?", "kind": "choice",
+     "options": ["A fake password-expiry mail and login page", "By guessing it", "From a stolen laptop", "From the bank"],
+     "answer": ["A fake password-expiry mail and login page"], "evidence": ["ev_phish", "ev_visit"], "points": 20},
+    {"id": "q_rule", "prompt": "What did the intruder set up to read Rosa's invoices?", "kind": "choice",
+     "options": ["A mailbox rule forwarding invoices to an outside address", "A second mailbox", "A printer job", "A new password"],
+     "answer": ["A mailbox rule forwarding invoices to an outside address"], "evidence": ["ev_rule"], "points": 15},
+    {"id": "q_account", "prompt": "Which account number did the false invoice ask for?", "kind": "text", "answer": ["88-1043-{{acct}}"], "evidence": ["ev_account"], "points": 10, "hint": "The attachment is base64."},
+    {"id": "q_who", "prompt": "Who was behind the false invoice?", "kind": "choice",
+     "options": ["An outside impostor using a look-alike of Arden Mill's domain", "Mattie, the delivery driver", "Arden Mill Co.", "Rosa Pell"],
+     "answer": ["An outside impostor using a look-alike of Arden Mill's domain"], "evidence": ["ev_login"], "points": 15, "fatal": true}
+  ],
+  "outcomes": [
+    {"id": "wrongful", "when": {"wrongful": true}, "title": "Wrongful accusation", "stamp": "FAILED", "failed": true, "rep": {"clients": -2},
+     "text": "Your report named someone who did not do it. Rosa ends the engagement, and the bank's fraud team now has the wrong name on file. Ines takes the case back without a word, which is worse than any word."},
+    {"id": "recovered", "when": {"all": [{"score_at_least": 80}, {"flag": "bank_called"}]}, "title": "Money recovered", "stamp": "SOLVED", "xp": 70,
+     "rep": {"clients": 2}, "campaign_flags": {"pell_recovered": true},
+     "text": "The bank stopped the transfer, the forwarding rule is gone, and Rosa has a new password and a second sign-in step. Your report follows the impostor from the fake password mail to the look-alike domain. A box of rye buns arrives at the Desk with a note: 'For the new one.'"},
+    {"id": "traced", "when": {"score_at_least": 80}, "title": "Traced, but the money is gone", "stamp": "SOLVED", "xp": 60, "rep": {"clients": 1},
+     "text": "Your report is precise, but the money left before anyone rang the bank. Rosa understands, mostly. Ines adds one line to your file: in fraud, protect the victim first and investigate second."},
+    {"id": "partial", "title": "Closed with gaps", "stamp": "CLOSED", "xp": 30,
+     "text": "The report leaves questions open or unsupported. Rosa will have to take the rest to the bank herself."}
+  ],
+  "tutorial": [
+    {"text": "Read Ines's brief in Mail (Ctrl+M), then open the terminal (Ctrl+T) and type: help", "done_when": {"cmd_used": "help"}},
+    {"text": "List the case's hosts: net", "done_when": {"cmd_used": "net"}},
+    {"text": "Open the bakery's mail server: connect mail.pell", "done_when": {"cmd_used": "connect"}},
+    {"text": "Look around: ls /srv/mail/rosa/inbox, then cat one of the messages.", "done_when": {"cmd_used": "cat"}},
+    {"text": "Find Rosa's sign-ins with line numbers: grep -n user=rosa /var/log/mail.log", "done_when": {"cmd_used": "grep"}},
+    {"text": "Keep a line that proves something: tag /var/log/mail.log:<line number>", "done_when": {"cmd_used": "tag"}},
+    {"text": "The invoice's attachment is base64: decode base64 <file>", "done_when": {"cmd_used": "decode"}},
+    {"text": "Open the Evidence board (Ctrl+E) to see what you've found, then answer the Report (Ctrl+R) and file it.", "done_when": {"evidence": "ev_rule"}}
+  ],
+  "walkthrough": [
+    {"read": "brief"},
+    {"cmd": "help"},
+    {"cmd": "net"},
+    {"cmd": "connect mail.pell"},
+    {"cmd": "ls /srv/mail/rosa/inbox"},
+    {"choose": ["rosa1", "call_now"]},
+    {"cmd": "cat /srv/mail/rosa/inbox/0134.eml"},
+    {"cmd": "tag /srv/mail/rosa/inbox/0134.eml"},
+    {"cmd": "decode base64 /srv/mail/rosa/inbox/0134-payment-details.b64"},
+    {"cmd": "tag /srv/mail/rosa/inbox/0134-payment-details.b64"},
+    {"cmd": "grep -n user=rosa /var/log/mail.log"},
+    {"tag_grep": ["/var/log/mail.log", "auth ok user=rosa from={{attacker_ip}}"]},
+    {"tag_grep": ["/srv/mail/rosa/rules.cfg", "forward to archive@{{fraud_domain}}"]},
+    {"cmd": "tag /srv/mail/rosa/inbox/0129.eml"},
+    {"choose": ["theo1", "check_first"]},
+    {"cmd": "connect till-01"},
+    {"tag_grep": ["/home/rosa/browser/history.log", "form-submit"]},
+    {"tag_grep": ["/var/log/till-logins.log", "logout mattie"]},
+    {"answer": ["q_sender", "orders@{{fraud_domain}}"]},
+    {"answer": ["q_ip", "{{attacker_ip}}"]},
+    {"answer": ["q_how", "1"]},
+    {"answer": ["q_rule", "1"]},
+    {"answer": ["q_account", "88-1043-{{acct}}"]},
+    {"answer": ["q_who", "1"]},
+    {"file": true},
+    {"expect": "recovered"}
+  ]
+}

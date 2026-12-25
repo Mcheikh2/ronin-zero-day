@@ -189,7 +189,11 @@ static func encode(cipher: String, key: String, text: String) -> Dictionary:
 		"xor":
 			return xor_encode_text(text, key)
 		"base64":
-			return {"ok": true, "text": base64_encode_text(text), "error": ""}
+			var b64 := base64_encode_text(text)
+			var rows := PackedStringArray()
+			for i in range(0, b64.length(), 76):
+				rows.append(b64.substr(i, 76))
+			return {"ok": true, "text": "\n".join(rows), "error": ""}
 		"hex":
 			return {"ok": true, "text": hex_dump(text.to_utf8_buffer()), "error": ""}
 	return {"ok": false, "text": "", "error": "unknown cipher '%s'" % cipher}

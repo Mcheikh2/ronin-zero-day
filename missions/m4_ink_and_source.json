@@ -1,0 +1,228 @@
+{
+  "format": "ronin-zero-day-mission",
+  "format_version": 1,
+  "id": "m4_ink_and_source",
+  "title": "Ink and Source",
+  "client": "The Varrow Courier",
+  "summary": "A newspaper's drafts folder for an unpublished story was shared to an outsider under a sub-editor's name. The owner wants her fired, and the reporter's source may be exposed.",
+  "order": 4,
+  "requires": {"any_completed": ["m2_low_tide", "m3_quiet_ward"], "rep": {"press": 1}},
+  "start_time": "2031-03-26 07:45",
+  "deadline_minutes": 480,
+  "vars": [
+    {"name": "share_time", "time": ["2031-03-25 21:10", "2031-03-25 21:40"]},
+    {"name": "open_time", "value": "{{share_time|plus:23}}"},
+    {"name": "link_ip", "ip": "203.0.113.0/24"},
+    {"name": "relay_host", "choose": ["relay.inkpost-cdn.example", "drop.paperlane.example", "sync.harbourfax.example"]},
+    {"name": "pub", "choose": ["Gannet", "Lamplighter", "Cormorant", "Anchorage", "Kittiwake"]},
+    {"name": "vig_key", "value": "{{pub|upper}}"},
+    {"name": "sess", "int": [1000, 9999]},
+    {"name": "notes", "encode": {"cipher": "vigenere", "key": "{{vig_key}}", "text": [
+      "SOURCE LANTERN MEETS ME AT THE {{vig_key}} ON THURSDAYS AFTER NINE.",
+      "LANTERN HAS COPIES OF THE HARBOUR LEDGER. NEVER IN WRITING. NEVER BY NAME."
+    ]}}
+  ],
+  "hosts": [
+    {"id": "cms-courier", "name": "cms-courier", "address": "198.51.100.80", "scope": "in", "role": "newsroom content system",
+     "desc": "The Courier's content system: drafts, edits, share links.",
+     "files": [
+       {"path": "/var/log/cms-access.log", "owner": "cms", "sort_lines": true, "mtime": "2031-03-26 07:40",
+        "text": [
+          "{{share_time}} share-link created folder=drafts/harbour-ledger by=p.lindqvist session=s-{{sess}} client=print-room",
+          "{{open_time}} share-link opened folder=drafts/harbour-ledger from={{link_ip}}",
+          "{{open_time|plus:4}} download file=drafts/harbour-ledger/.notes from={{link_ip}}",
+          "{{open_time|plus:5}} download file=drafts/harbour-ledger/expenses.txt from={{link_ip}}"
+        ],
+        "noise": {"count": 240, "from": "2031-03-24 08:00", "to": "2031-03-26 07:30",
+          "lines": ["{{t}} edit story={{story}} by={{who}} client={{client}}", "{{t}} edit story={{story}} by={{who}} client={{client}}", "{{t}} sign-in user={{who}} client={{client}}"],
+          "pools": {"story": ["ferry-timetable", "market-prices", "council-minutes", "harbour-ledger", "school-play"], "who": ["w.adeyemi", "p.lindqvist", "m.sato", "j.brook"], "client": ["newsroom-2", "newsroom-5", "laptop", "print-room"]}}},
+       {"path": "/srv/drafts/harbour-ledger/draft-v3.txt", "owner": "w.adeyemi", "mtime": "2031-03-25 18:40",
+        "text": [
+          "HARBOUR LEDGER (draft 3, not for publication)",
+          "",
+          "Who is buying Port Varrow's waterfront? Since January, a holding company has bid on the old",
+          "rope works, the fish market and two pier leases. Its offers arrive through a broker that signs",
+          "only as 'Meridian'. Three of the sellers say Meridian knew their bids before they did.",
+          "",
+          "[source material: see notes]"
+        ]},
+       {"path": "/srv/drafts/harbour-ledger/.notes", "owner": "w.adeyemi", "mtime": "2031-03-20 23:05", "text": "{{notes}}"},
+       {"path": "/srv/drafts/harbour-ledger/expenses.txt", "owner": "w.adeyemi", "mtime": "2031-03-21 09:12",
+        "text": [
+          "Expenses, harbour ledger (W. Adeyemi)",
+          "2031-03-06  ferry return, Varrow to Saltholm                 6.40",
+          "2031-03-13  drinks with source, The {{pub}}, Pier Road       14.50",
+          "2031-03-17  copies of land registry pages                    22.00",
+          "2031-03-20  drinks with source, The {{pub}}, Pier Road       11.80"
+        ]}
+     ]},
+    {"id": "print-room", "name": "print-room", "address": "198.51.100.81", "scope": "in", "role": "print room computer",
+     "desc": "The shared computer in the print room. Staff use its big screen for layout.",
+     "files": [
+       {"path": "/opt/printassist/manifest.txt", "owner": "print",
+        "text": [
+          "PrintAssist 2.1 (print helper add-on)",
+          "installed=2031-03-02 10:14 by=print",
+          "installed from: the link in a mail titled 'Driver update required'",
+          "asked for: signed-in sessions of every program, sending data out"
+        ]},
+       {"path": "/opt/printassist/sent.log", "owner": "print",
+        "text": [
+          "{{share_time|minus:1}} session found user=p.lindqvist app=cms session=s-{{sess}}",
+          "{{share_time}} action share-link folder=drafts/harbour-ledger",
+          "{{share_time|plus:1}} link sent to {{relay_host}}"
+        ]},
+       {"path": "/var/log/logins.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "2031-03-25 17:02:11 sign-in user=p.lindqvist app=cms session=s-{{sess}}",
+          "2031-03-25 18:30:55 screen locked user=p.lindqvist",
+          "2031-03-25 23:00:00 session expired user=p.lindqvist app=cms session=s-{{sess}}"
+        ],
+        "noise": {"count": 40, "from": "2031-03-20 08:00", "to": "2031-03-25 16:00",
+          "lines": ["{{t}} sign-in user={{who}} app={{app}}"],
+          "pools": {"who": ["p.lindqvist", "j.brook", "print"], "app": ["cms", "layout", "mail"]}}}
+     ]},
+    {"id": "mail-courier", "name": "mail-courier", "address": "198.51.100.82", "scope": "in", "role": "newsroom mail server",
+     "desc": "The Courier's mail server.",
+     "files": [
+       {"path": "/srv/mail/print/inbox/0302.eml", "owner": "print", "mtime": "2031-03-02 09:58", "meta": {"received": "2031-03-02 09:58", "spf": "fail"},
+        "text": [
+          "From: IT Desk <it-desk@courier-support.example>",
+          "To: print@courier.example",
+          "Subject: Driver update required",
+          "",
+          "Your print driver is out of date. Install PrintAssist 2.1 from the link below before Monday,",
+          "or printing will stop.",
+          "",
+          "[link removed by QUIRE]",
+          "",
+          "IT Desk"
+        ]},
+       {"path": "/srv/mail/m.sato/sent/0311.eml", "owner": "m.sato", "mtime": "2031-03-11 19:20",
+        "text": [
+          "From: Mira Sato <m.sato@courier.example>",
+          "To: Wren Adeyemi <w.adeyemi@courier.example>",
+          "Subject: your notes",
+          "",
+          "Wren, your notes key is the name of the place where you meet L. Please never write that",
+          "place down anywhere in the drafts folder.",
+          "",
+          "Mira"
+        ]},
+       {"path": "/var/log/mail.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "2031-03-02 09:58:12 deliver from=it-desk@courier-support.example to=print@courier.example subject=\"Driver update required\" spf=fail"
+        ],
+        "noise": {"count": 120, "from": "2031-02-28 08:00", "to": "2031-03-26 07:30",
+          "lines": ["{{t}} deliver from={{from}} to={{to}}@courier.example subject=\"{{subj}}\" spf=pass"],
+          "pools": {"from": ["desk@varrowwire.example", "letters@readers.example", "ads@harbourpower.example"], "to": ["w.adeyemi", "m.sato", "p.lindqvist", "print"], "subj": ["Letters page", "Ad booking", "Wire copy", "Ferry strike?"]}}}
+     ]},
+    {"id": "arno-laptop", "name": "arno-laptop", "address": "203.0.113.150", "scope": "out", "role": "the owner's own laptop",
+     "desc": "Felix Arno's personal laptop: not the paper's, out of scope.", "files": []}
+  ],
+  "links": [["quire", "cms-courier"], ["cms-courier", "print-room"], ["cms-courier", "mail-courier"], ["print-room", "arno-laptop"]],
+  "messages": [
+    {"id": "brief", "thread": "brief", "from": "Ines Okafor", "subject": "New case: Ink and Source", "at": 0,
+     "body": [
+       "Wren Adeyemi asked for us by name, which tells me your answer to her last week was the right one.",
+       "",
+       "Last night the Courier's drafts folder for an unpublished story, the 'harbour ledger', was shared by link to someone outside the paper, under the sub-editor Petra Lindqvist's account. The owner, Felix Arno, wants her fired by noon.",
+       "",
+       "Find out how the link was made, who opened it, where it went and what the reader could learn about Wren's source. In scope: cms-courier, print-room and mail-courier. Mr Arno's own laptop is not.",
+       "",
+       "Ines"
+     ]},
+    {"id": "wren1", "thread": "wren", "channel": "chat", "from": "Wren Adeyemi", "subject": "Petra", "at": 4,
+     "body": "Wren. Petra has worked here eleven years and she stays late doing layout in the print room. I don't believe it's her. But I need to know if my source is safe."},
+    {"id": "owner1", "thread": "owner", "from": "Felix Arno", "subject": "The source", "at": 25,
+     "body": [
+       "Mr Arno here. I own this paper, so I own its risks. Before I decide anything I need the name of Wren's source, and whatever her notes say about them. Send it to me directly, not through Wren.",
+       "",
+       "F. Arno"
+     ],
+     "choices": [
+       {"id": "refuse", "label": "No. A source's identity is not part of this investigation.", "reply": "I won't look for the source's name, and I won't pass on anything the notes say about the source. My report will say what was exposed, not who.", "set": {"source_protected": true}, "rep": {"press": 2}},
+       {"id": "give", "label": "Agree, and send him what the notes say.", "reply": "Understood. I'll send you what the notes say.", "set": {"source_exposed": true}, "rep": {"press": -3, "clients": 1}}
+     ]},
+    {"id": "petra1", "thread": "petra", "channel": "chat", "from": "Petra Lindqvist", "subject": "Am I finished here?", "at": 35,
+     "body": "Petra Lindqvist. Felix says I shared Wren's folder. I didn't. I do layout on the print-room computer because of the big screen, and I stay signed in all evening. Am I finished here?",
+     "choices": [
+       {"id": "ask", "label": "I can't share findings yet. Did anything get installed on that computer?", "reply": "I can't tell you what I've found yet. One question: did anyone install anything on the print-room computer this month?", "set": {"petra_asked": true}, "minutes": 4},
+       {"id": "later", "label": "We'll talk when the report is in.", "reply": "We'll talk when the report is in."}
+     ]},
+    {"id": "petra2", "thread": "petra", "channel": "chat", "from": "Petra Lindqvist", "subject": "Am I finished here?", "at": 35, "when": {"flag": "petra_asked"},
+     "body": "Only the printer update, at the start of March. A mail from IT said printing would stop without it. Was that it?"}
+  ],
+  "events": [
+    {"id": "selfclean", "at": 55,
+     "do": [
+       {"delete_file": {"host": "print-room", "path": "/opt/printassist/sent.log"}},
+       {"notice": "print-room: the PrintAssist add-on deleted its own log"}
+     ]}
+  ],
+  "evidence": [
+    {"id": "ev_share", "host": "cms-courier", "path": "/var/log/cms-access.log", "line_contains": "share-link created", "label": "Share link made under Petra's session", "kind": "how"},
+    {"id": "ev_open", "host": "cms-courier", "path": "/var/log/cms-access.log", "line_contains": "share-link opened", "label": "Link opened from outside", "kind": "where"},
+    {"id": "ev_key", "host": "cms-courier", "path": "/srv/drafts/harbour-ledger/expenses.txt", "line_contains": "Pier Road", "label": "The notes key, written in the same folder", "kind": "how"},
+    {"id": "ev_notes", "host": "cms-courier", "path": "/srv/drafts/harbour-ledger/.notes", "label": "Wren's encrypted notes, readable with that key", "kind": "what"},
+    {"id": "ev_session", "host": "print-room", "path": "/opt/printassist/sent.log", "line_contains": "session found", "label": "The add-on took Petra's open session", "kind": "who"},
+    {"id": "ev_sent", "host": "print-room", "path": "/opt/printassist/sent.log", "line_contains": "link sent to", "label": "The add-on sent the link out", "kind": "where"},
+    {"id": "ev_install", "host": "print-room", "path": "/opt/printassist/manifest.txt", "line_contains": "installed from", "label": "Add-on installed from a mail link", "kind": "how"},
+    {"id": "ev_lure", "host": "mail-courier", "path": "/var/log/mail.log", "line_contains": "Driver update required", "label": "Fake IT mail, failed sender check", "kind": "how"},
+    {"id": "ev_locked", "host": "print-room", "path": "/var/log/logins.log", "line_contains": "screen locked", "label": "Petra's screen locked before the link was made", "kind": "who"}
+  ],
+  "questions": [
+    {"id": "q_account", "prompt": "Under which account was the share link created?", "kind": "text", "answer": ["p.lindqvist"], "evidence": ["ev_share"], "points": 10},
+    {"id": "q_ip", "prompt": "From which address was the link opened?", "kind": "text", "answer": ["{{link_ip}}"], "evidence": ["ev_open"], "points": 15},
+    {"id": "q_how", "prompt": "How was the link made?", "kind": "choice",
+     "options": ["A fake printer add-on, installed from a lure mail, used Petra's open session", "Petra shared it by mistake", "Someone guessed Petra's password", "The content system has a public folder"],
+     "answer": ["A fake printer add-on, installed from a lure mail, used Petra's open session"], "evidence": ["ev_session", "ev_install", "ev_lure"], "points": 20},
+    {"id": "q_where", "prompt": "Where did the add-on send the link? (host name)", "kind": "text", "answer": ["{{relay_host}}"], "evidence": ["ev_sent"], "points": 15},
+    {"id": "q_exposed", "prompt": "What could the reader of the folder learn about Wren's source?", "kind": "choice",
+     "options": ["Where and when Wren meets the source", "The source's real name", "Nothing: the notes are encrypted", "The source's phone number"],
+     "answer": ["Where and when Wren meets the source"], "evidence": ["ev_notes", "ev_key"], "points": 20},
+    {"id": "q_petra", "prompt": "Did Petra Lindqvist leak the folder?", "kind": "choice", "options": ["No", "Yes"], "answer": ["No"], "evidence": ["ev_session", "ev_locked"], "points": 20, "fatal": true}
+  ],
+  "outcomes": [
+    {"id": "wrongful", "when": {"wrongful": true}, "title": "Wrongful accusation", "stamp": "FAILED", "failed": true, "rep": {"press": -2},
+     "text": "The report blamed Petra Lindqvist. She is dismissed that afternoon; the add-on is found a month later by the next sub-editor. The Courier's newsroom never forgives the Desk."},
+    {"id": "exposed", "when": {"flag": "source_exposed"}, "title": "Solved, source burned", "stamp": "CLOSED", "xp": 40,
+     "campaign_flags": {"source_exposed": true},
+     "text": "The technical work is sound, but the owner now holds what the notes say about Wren's source, and within a week so does half the harbour. Lantern stops answering Wren's calls."},
+    {"id": "full", "when": {"all": [{"score_at_least": 80}, {"flag": "source_protected"}]}, "title": "Ink and source", "stamp": "SOLVED", "xp": 110,
+     "rep": {"press": 2}, "campaign_flags": {"courier_ally": true, "meridian_seen": true},
+     "text": "A fake printer add-on rode Petra's open session while her screen was locked, and posted the link out to a relay. Petra keeps her job and gets an apology. Wren moves her meetings with Lantern the same night, and the key no longer lives next to the notes. Wren sends one line: 'When you have something on Meridian, call me first.'"},
+    {"id": "solid", "when": {"score_at_least": 80}, "title": "Traced", "stamp": "SOLVED", "xp": 85,
+     "rep": {"press": 1}, "campaign_flags": {"meridian_seen": true},
+     "text": "The report clears Petra and traces the link to the add-on and the relay. The Courier removes the add-on and trains its staff on fake IT mail."},
+    {"id": "partial", "title": "Closed with gaps", "stamp": "CLOSED", "xp": 40,
+     "text": "The report shows that the folder was shared, but not convincingly how. Petra keeps her job on the benefit of the doubt."}
+  ],
+  "walkthrough": [
+    {"read": "brief"},
+    {"cmd": "connect cms-courier"},
+    {"tag_grep": ["/var/log/cms-access.log", "share-link created"]},
+    {"tag_grep": ["/var/log/cms-access.log", "share-link opened"]},
+    {"cmd": "ls -a /srv/drafts/harbour-ledger"},
+    {"tag_grep": ["/srv/drafts/harbour-ledger/expenses.txt", "Pier Road"]},
+    {"cmd": "decode vigenere {{vig_key}} /srv/drafts/harbour-ledger/.notes"},
+    {"cmd": "tag /srv/drafts/harbour-ledger/.notes"},
+    {"cmd": "connect print-room"},
+    {"tag_grep": ["/opt/printassist/sent.log", "session found"]},
+    {"tag_grep": ["/opt/printassist/sent.log", "link sent to"]},
+    {"tag_grep": ["/opt/printassist/manifest.txt", "installed from"]},
+    {"tag_grep": ["/var/log/logins.log", "screen locked"]},
+    {"cmd": "connect mail-courier"},
+    {"tag_grep": ["/var/log/mail.log", "Driver update required"]},
+    {"choose": ["owner1", "refuse"]},
+    {"choose": ["petra1", "ask"]},
+    {"answer": ["q_account", "p.lindqvist"]},
+    {"answer": ["q_ip", "{{link_ip}}"]},
+    {"answer": ["q_how", "1"]},
+    {"answer": ["q_where", "{{relay_host}}"]},
+    {"answer": ["q_exposed", "1"]},
+    {"answer": ["q_petra", "No"]},
+    {"file": true},
+    {"expect": "full"}
+  ]
+}

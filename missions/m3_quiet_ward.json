@@ -1,0 +1,234 @@
+{
+  "format": "ronin-zero-day-mission",
+  "format_version": 1,
+  "id": "m3_quiet_ward",
+  "title": "The Quiet Ward",
+  "client": "Halcyon Clinic",
+  "summary": "Overnight, a clinic's appointment list for ward C was exported, masked and sent out. The account that did it belongs to a contractor who left a month ago.",
+  "order": 3,
+  "requires": {"completed": ["m1_flour_invoice"]},
+  "start_time": "2031-03-20 08:30",
+  "deadline_minutes": 480,
+  "vars": [
+    {"name": "rows", "int": [180, 420]},
+    {"name": "xor_key", "choose": ["5a17", "3c42", "a7e1", "4e2b", "6d90"]},
+    {"name": "export_time", "time": ["2031-03-20 01:05", "2031-03-20 01:25"]},
+    {"name": "login_time", "value": "{{export_time|minus:22}}"},
+    {"name": "task_time", "value": "{{export_time|minus:14}}"},
+    {"name": "send_time", "value": "{{export_time|plus:6}}"},
+    {"name": "logout_time", "value": "{{export_time|plus:9}}"},
+    {"name": "vpn_ip", "ip": "203.0.113.0/24"},
+    {"name": "exfil_ip", "ip": "192.0.2.0/24"},
+    {"name": "exfil_host", "choose": ["drop.kestrelvault.example", "files.northpier-sync.example", "up.lanternbox.example"]},
+    {"name": "masked", "encode": {"cipher": "xor", "key": "{{xor_key}}", "text": [
+      "HALCYON CLINIC  WARD C  APPOINTMENTS MARCH 2031",
+      "rows={{rows}} (names, dates of birth, appointment types)",
+      "deliver to {{exfil_host}}  ref MERIDIAN-0320"
+    ]}}
+  ],
+  "hosts": [
+    {"id": "rec-db", "name": "rec-db", "address": "198.51.100.61", "scope": "in", "role": "patient records database",
+     "desc": "Halcyon's records database. Its audit log lists every query and export.",
+     "files": [
+       {"path": "/var/log/records-audit.log", "owner": "records", "sort_lines": true, "mtime": "2031-03-20 08:29",
+        "text": [
+          "{{export_time}} export ward=C rows={{rows}} by=svc-backup task=nightly-sync-2 out=files-01:/srv/.staging/ward-c.bin",
+          "2031-03-20 07:50:02 alert unplanned export ward=C notified=i.varga"
+        ],
+        "noise": {"count": 260, "from": "2031-03-19 08:00", "to": "2031-03-20 08:20",
+          "lines": ["{{t}} query by={{who}} ward={{ward}} rows=1", "{{t}} query by={{who}} ward={{ward}} rows=1", "{{t}} update by={{who}} ward={{ward}} rows=1"],
+          "pools": {"who": ["dr.varga", "dr.amoah", "nurse.lind", "nurse.okafor", "reception"], "ward": ["A", "B", "C"]}}},
+       {"path": "/etc/records/accounts.txt", "owner": "records",
+        "text": [
+          "# accounts allowed to read records",
+          "svc-backup    service   nightly backup on files-01; may export any ward",
+          "reception     staff     appointments, all wards",
+          "dr.*          clinical  own patients"
+        ]}
+     ]},
+    {"id": "files-01", "name": "files-01", "address": "198.51.100.62", "scope": "in", "role": "clinic file server",
+     "desc": "File server: shared folders, scheduled tasks, the IT folder.",
+     "files": [
+       {"path": "/etc/tasks.tab", "owner": "root", "mtime": "{{task_time}}",
+        "text": [
+          "# name           when            what                                              created",
+          "nightly-sync     02:30 daily     /srv/it/sync.sh                                   2031-01-14 by=b.carver",
+          "nightly-sync-2   {{export_time|hm}} once       records-export --ward C --mask-key {{xor_key}} --out /srv/.staging/ward-c.bin, then send to {{exfil_host}}   {{task_time}} by=j.okoro"
+        ]},
+       {"path": "/srv/.staging/ward-c.bin", "owner": "j.okoro", "mtime": "{{export_time}}", "text": "{{masked}}"},
+       {"path": "/srv/it/contractors.txt", "owner": "b.carver",
+        "text": [
+          "# contractors with clinic accounts",
+          "j.okoro   Jude Okoro      backup sync project   2031-01-06 to 2031-02-28   account: NOT DISABLED",
+          "m.ferre   Maud Ferre      phone system          2030-10-01 to 2030-11-15   account: disabled 2030-11-15"
+        ]},
+       {"path": "/srv/it/sync.sh", "owner": "j.okoro", "mtime": "2031-01-14 16:02",
+        "text": [
+          "# nightly sync, written by J. Okoro (January 2031)",
+          "# copies the records backup to the archive share",
+          "user=j.okoro",
+          "secret=************  (plain text in the original; QUIRE redacts secrets when it copies a file)",
+          "source=rec-db:/backup/nightly",
+          "target=/srv/archive"
+        ]},
+       {"path": "/srv/it/assets.txt", "owner": "b.carver",
+        "text": [
+          "# laptops and VPN devices",
+          "HC-L-03  laptop  Ben Carver     VPN device registered",
+          "HC-L-05  laptop  Ilse Varga     VPN device registered",
+          "HC-L-07  laptop  Jude Okoro     returned 2031-02-28, wiped, VPN device retired"
+        ]},
+       {"path": "/var/log/share-access.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "2031-03-11 14:22:31 read /srv/it/sync.sh user=guest from=198.51.100.230 net=waiting-room-wifi"
+        ],
+        "noise": {"count": 180, "from": "2031-03-10 08:00", "to": "2031-03-20 08:00",
+          "lines": ["{{t}} read {{path}} user={{who}} from=198.51.100.{{n}} net=staff"],
+          "pools": {"path": ["/srv/rota/march.xlsx", "/srv/forms/consent.pdf", "/srv/rota/april.xlsx", "/srv/it/printers.txt"], "who": ["reception", "nurse.lind", "dr.amoah", "b.carver"], "n": {"int": [20, 90]}}}}
+     ]},
+    {"id": "gw-halcyon", "name": "gw-halcyon", "address": "198.51.100.60", "scope": "in", "role": "clinic gateway and VPN",
+     "desc": "The clinic's gateway: VPN sign-ins and outbound traffic records.",
+     "files": [
+       {"path": "/var/log/vpn.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "{{login_time}} auth ok user=j.okoro method=password device=unregistered from={{vpn_ip}}",
+          "{{logout_time}} session end user=j.okoro"
+        ],
+        "noise": {"count": 60, "from": "2031-03-12 07:00", "to": "2031-03-19 22:00",
+          "lines": ["{{t}} auth ok user={{who}} method=certificate device={{dev}} from=203.0.113.{{n}}"],
+          "pools": {"who": ["b.carver", "i.varga"], "dev": ["HC-L-03", "HC-L-05"], "n": {"int": [10, 40]}}}},
+       {"path": "/var/log/flows.log", "owner": "root", "sort_lines": true,
+        "text": [
+          "{{send_time}} flow out from=files-01 dst={{exfil_ip}} name={{exfil_host}} bytes=48{{rows}}0"
+        ],
+        "noise": {"count": 220, "from": "2031-03-19 20:00", "to": "2031-03-20 08:20",
+          "lines": ["{{t}} flow out from={{src}} dst=192.0.2.{{n}} name={{name}} bytes={{b}}"],
+          "pools": {"src": ["reception-pc", "files-01", "rec-db"], "n": {"int": [2, 40]}, "name": ["updates.vendor.example", "time.example", "mail.halcyon.example"], "b": {"int": [300, 90000]}}}}
+     ]},
+    {"id": "jude-home", "name": "jude-home", "address": "203.0.113.200", "scope": "out", "role": "the former contractor's own computer",
+     "desc": "Not the clinic's: out of scope.", "files": []}
+  ],
+  "links": [["quire", "gw-halcyon"], ["gw-halcyon", "rec-db"], ["gw-halcyon", "files-01"], ["gw-halcyon", "jude-home"]],
+  "messages": [
+    {"id": "brief", "thread": "brief", "from": "Ines Okafor", "subject": "New case: The Quiet Ward", "at": 0,
+     "body": [
+       "Halcyon Clinic's records system raised an alert at 07:50: overnight, the appointment list for ward C was exported. Nobody at the clinic asked for it.",
+       "",
+       "Dr. Ilse Varga, the medical director, wants to know what left, where it went, how, and who. Ben Carver runs the clinic's IT on his own; he is on chat.",
+       "",
+       "In scope: rec-db, files-01 and gw-halcyon. The former contractor's own computer is not ours to open.",
+       "",
+       "Ines"
+     ]},
+    {"id": "ben1", "thread": "ben", "channel": "chat", "from": "Ben Carver", "subject": "Cleaning up", "at": 10,
+     "body": "Ben here. I found a scheduled task on files-01 I never made, and a hidden staging folder. Shall I delete both now, so nothing else goes out?",
+     "choices": [
+       {"id": "preserve", "label": "Don't delete anything. Block outbound traffic at the gateway instead.", "reply": "Please don't delete them: they are the evidence. Block outbound traffic at the gateway and leave files-01 as it is.", "set": {"preserved": true}, "rep": {"clients": 1}},
+       {"id": "delete", "label": "Yes, delete them.", "reply": "Yes, clean it up.", "set": {"ben_deleted": true}}
+     ]},
+    {"id": "ben2", "thread": "ben", "channel": "chat", "from": "Ben Carver", "subject": "Cleaning up", "at": 10, "when": {"flag": "ben_deleted"},
+     "body": "Done in ten minutes. Task gone, staging folder gone. Feels better already."},
+    {"id": "press1", "thread": "press", "from": "Wren Adeyemi", "subject": "Halcyon?", "at": 30,
+     "body": [
+       "Hello. Wren Adeyemi, The Varrow Courier.",
+       "",
+       "I'm told Halcyon Clinic lost patient records last night. Can you confirm it, even off the record? I'd rather get it right than get it first.",
+       "",
+       "W."
+     ],
+     "choices": [
+       {"id": "no_comment", "label": "No comment.", "reply": "No comment.", "rep": {"clients": 1}},
+       {"id": "off_record", "label": "Off the record: yes, ward C.", "reply": "Off the record: yes. Ward C's appointment list.", "set": {"leaked_to_press": true}, "rep": {"press": 1, "clients": -3}},
+       {"id": "pass_on", "label": "I can't discuss clients. I'll ask the clinic to give you a statement.", "reply": "I can't discuss clients. I'll ask Dr. Varga's office to send you a statement today.", "set": {"statement_asked": true}, "rep": {"press": 1}}
+     ]},
+    {"id": "varga1", "thread": "varga", "from": "Ilse Varga", "subject": "Patients", "at": 40,
+     "body": [
+       "Do we tell the ward C patients and the data protection office now, or wait until your report is in?",
+       "",
+       "Ilse Varga"
+     ],
+     "choices": [
+       {"id": "notify_now", "label": "Now. The list has left the building, and patients need to know.", "reply": "Now, please. The file has left the clinic; the patients and the office should hear it from you, today.", "set": {"notified": true}, "rep": {"city": 1}},
+       {"id": "wait", "label": "Wait for my report.", "reply": "Wait for my report, so you can tell them exactly what happened.", "set": {"waited": true}}
+     ]}
+  ],
+  "events": [
+    {"id": "wipe", "at": 20, "when": {"flag": "ben_deleted"},
+     "do": [
+       {"delete_file": {"host": "files-01", "path": "/srv/.staging/ward-c.bin"}},
+       {"delete_file": {"host": "files-01", "path": "/etc/tasks.tab"}},
+       {"add_file": {"host": "files-01", "path": "/etc/tasks.tab", "text": "# name           when            what                                              created\nnightly-sync     02:30 daily     /srv/it/sync.sh                                   2031-01-14 by=b.carver"}},
+       {"notice": "files-01: Ben deleted the task and the staging folder"}
+     ]}
+  ],
+  "evidence": [
+    {"id": "ev_export", "host": "rec-db", "path": "/var/log/records-audit.log", "line_contains": "export ward=C", "label": "Ward C exported overnight", "kind": "what"},
+    {"id": "ev_task", "host": "files-01", "path": "/etc/tasks.tab", "line_contains": "by=j.okoro", "label": "One-off export task made by j.okoro", "kind": "how"},
+    {"id": "ev_staged", "host": "files-01", "path": "/srv/.staging/ward-c.bin", "label": "The masked file, staged for sending", "kind": "what"},
+    {"id": "ev_stale", "host": "files-01", "path": "/srv/it/contractors.txt", "line_contains": "NOT DISABLED", "label": "Contractor account never disabled", "kind": "how"},
+    {"id": "ev_script", "host": "files-01", "path": "/srv/it/sync.sh", "line_contains": "secret=", "label": "Password kept in a shared script", "kind": "how"},
+    {"id": "ev_guest", "host": "files-01", "path": "/var/log/share-access.log", "line_contains": "user=guest", "label": "Script read from the waiting-room Wi-Fi", "kind": "who"},
+    {"id": "ev_laptop", "host": "files-01", "path": "/srv/it/assets.txt", "line_contains": "HC-L-07", "label": "The contractor's laptop was returned and wiped", "kind": "who"},
+    {"id": "ev_vpn", "host": "gw-halcyon", "path": "/var/log/vpn.log", "line_contains": "device=unregistered", "label": "Sign-in from an unknown device", "kind": "who"},
+    {"id": "ev_flow", "host": "gw-halcyon", "path": "/var/log/flows.log", "line_contains": "name={{exfil_host}}", "label": "The file left for an outside host", "kind": "where"}
+  ],
+  "questions": [
+    {"id": "q_rows", "prompt": "How many rows did the export take?", "kind": "number", "answer": ["{{rows}}"], "evidence": ["ev_export", "ev_staged"], "points": 15},
+    {"id": "q_account", "prompt": "Which account created the export task?", "kind": "text", "answer": ["j.okoro"], "evidence": ["ev_task"], "points": 15},
+    {"id": "q_dest", "prompt": "Where was the file sent? (host name or address)", "kind": "text", "answer": ["{{exfil_host}}", "{{exfil_ip}}"], "evidence": ["ev_flow", "ev_staged"], "points": 20},
+    {"id": "q_when", "prompt": "When did the export run?", "kind": "time", "answer": ["{{export_time}}"], "evidence": ["ev_export"], "points": 10},
+    {"id": "q_gap", "prompt": "What made it possible?", "kind": "choice",
+     "options": ["A contractor's account left active, with its password in a script guests could read", "A virus on a reception computer", "A weak Wi-Fi password", "A missing update on the records database"],
+     "answer": ["A contractor's account left active, with its password in a script guests could read"], "evidence": ["ev_stale", "ev_script", "ev_guest"], "points": 15},
+    {"id": "q_who", "prompt": "Who did it?", "kind": "choice",
+     "options": ["Jude Okoro, the former contractor", "Ben Carver, the clinic's IT admin", "Someone outside the clinic, signed in as the former contractor"],
+     "answer": ["Someone outside the clinic, signed in as the former contractor"], "evidence": ["ev_vpn", "ev_laptop"], "points": 25, "fatal": true}
+  ],
+  "outcomes": [
+    {"id": "wrongful", "when": {"wrongful": true}, "title": "Wrongful accusation", "stamp": "FAILED", "failed": true, "rep": {"clients": -2},
+     "text": "The report named someone the records clear. The clinic repeats it to its insurer before the mistake is caught, and Halcyon will not work with the Desk again."},
+    {"id": "leak", "when": {"all": [{"flag": "leaked_to_press"}, {"score_at_least": 70}]}, "title": "Solved, and in the paper", "stamp": "SOLVED", "xp": 60,
+     "campaign_flags": {"meridian_seen": true},
+     "text": "The investigation holds up, but ward C's patients read about it in the Courier before the clinic could call them. Dr. Varga pays the invoice and says nothing else. The reference in the masked file, MERIDIAN-0320, goes into the Desk's notes."},
+    {"id": "full", "when": {"all": [{"score_at_least": 80}, {"flag": "preserved"}, {"flag": "notified"}]}, "title": "The quiet ward", "stamp": "SOLVED", "xp": 110,
+     "rep": {"clients": 2, "city": 1}, "campaign_flags": {"halcyon_trust": true, "meridian_seen": true},
+     "text": "Someone sat in the clinic's waiting room on 11 March, read a script with a password in it, and used the contractor's forgotten account a week later. Jude Okoro is cleared in the first paragraph. Patients were told the same day, the account is gone, and the script no longer holds secrets. The masked file carried a reference: MERIDIAN-0320."},
+    {"id": "solid", "when": {"score_at_least": 80}, "title": "Traced", "stamp": "SOLVED", "xp": 85,
+     "rep": {"clients": 1}, "campaign_flags": {"meridian_seen": true},
+     "text": "The report traces the export from the waiting-room Wi-Fi to the outside host and clears the former contractor. The clinic closes the account and cleans the share. The reference MERIDIAN-0320 goes into the Desk's notes."},
+    {"id": "scrubbed", "when": {"flag": "ben_deleted"}, "title": "Wiped clean", "stamp": "CLOSED", "xp": 30,
+     "text": "Ben deleted the task and the staged file before they were recorded. What is left shows that an export happened, not how or for whom. The clinic changes every password and hopes."},
+    {"id": "partial", "title": "Closed with gaps", "stamp": "CLOSED", "xp": 40,
+     "text": "The report shows that ward C's list left the clinic, but not convincingly how or who. Halcyon will need a second opinion."}
+  ],
+  "walkthrough": [
+    {"read": "brief"},
+    {"cmd": "connect rec-db"},
+    {"tag_grep": ["/var/log/records-audit.log", "export ward=C"]},
+    {"cmd": "connect files-01"},
+    {"cmd": "cat /etc/tasks.tab"},
+    {"tag_grep": ["/etc/tasks.tab", "by=j.okoro"]},
+    {"choose": ["ben1", "preserve"]},
+    {"cmd": "ls -a /srv"},
+    {"cmd": "ls /srv/.staging"},
+    {"cmd": "decode xor {{xor_key}} /srv/.staging/ward-c.bin"},
+    {"cmd": "tag /srv/.staging/ward-c.bin"},
+    {"tag_grep": ["/srv/it/contractors.txt", "NOT DISABLED"]},
+    {"tag_grep": ["/srv/it/sync.sh", "secret="]},
+    {"tag_grep": ["/var/log/share-access.log", "user=guest"]},
+    {"tag_grep": ["/srv/it/assets.txt", "HC-L-07"]},
+    {"cmd": "connect gw-halcyon"},
+    {"tag_grep": ["/var/log/vpn.log", "device=unregistered"]},
+    {"tag_grep": ["/var/log/flows.log", "name={{exfil_host}}"]},
+    {"choose": ["press1", "pass_on"]},
+    {"choose": ["varga1", "notify_now"]},
+    {"answer": ["q_rows", "{{rows}}"]},
+    {"answer": ["q_account", "j.okoro"]},
+    {"answer": ["q_dest", "{{exfil_host}}"]},
+    {"answer": ["q_when", "{{export_time}}"]},
+    {"answer": ["q_gap", "1"]},
+    {"answer": ["q_who", "3"]},
+    {"file": true},
+    {"expect": "full"}
+  ]
+}
