@@ -1,0 +1,50 @@
+# Headless tests with Godot 4.5.1 on Linux.
+#
+# This workflow has NEVER been run: the project was written on a machine with no GitHub remote. The same
+# commands were run locally on Windows 11 (see tests/last-run.txt). Expect small fixes on its first run.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.5.1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -fsSL -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot"
+          "$RUNNER_TEMP/godot" --version
+
+      - name: Import the project (registers script classes, imports fonts)
+        run: '"$RUNNER_TEMP/godot" --headless --path . --import'
+
+      - name: Run the tests (exit code = number of failures)
+        run: '"$RUNNER_TEMP/godot" --headless --path . -s res://tests/run_tests.gd | tee test-output.txt'
+        shell: bash -o pipefail {0}
+
+      - name: Keep the test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.txt
+          if-no-files-found: ignore
+
+  # No export job: the build machine had no export templates and no export preset is committed. When one
+  # exists, add a job that installs the templates for GODOT_VERSION and runs
+  # godot --headless --path . --export-release "<preset>" <output>.

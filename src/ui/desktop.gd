@@ -343,7 +343,7 @@ func _refresh_tutorial() -> void:
 		tutorial_step_label.text = "step %d of %d" % [step + 1, cs.tutorial.size()]
 
 
-## A notice that appears at the top right and fades, like fresh print on e-paper.
+## A notice that appears at the bottom left and fades, like fresh print on e-paper.
 func toast(text: String) -> void:
 	if text.strip_edges().is_empty():
 		return
