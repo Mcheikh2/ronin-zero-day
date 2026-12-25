@@ -32,8 +32,9 @@ static func harbour(ci: CanvasItem, r: Rect2, ink: Color = Palette.INK) -> void:
 		var hook := (130.0 if c == 0 else 95.0) * k
 		ci.draw_line(base + Vector2(hook, jib), base + Vector2(hook, jib + 70 * k), ink, 1.5)
 		ci.draw_rect(Rect2(base + Vector2(hook - 10, jib + 68 * k), Vector2(20, 12)), ink)
-	# Warehouses, from a quarter of the way in, so the tide gate stands on its own.
-	var x0 := r.position.x + r.size.x * 0.24
+	# Warehouses, from a quarter of the way in and clear of the tide gate, so the gate stands on its own.
+	var gx := r.position.x + r.size.x * 0.03
+	var x0 := maxf(r.position.x + r.size.x * 0.24, gx + 172)
 	var x := x0
 	while x < right - 30:
 		var w := minf(rng.randi_range(46, 96), right - x)
@@ -45,7 +46,6 @@ static func harbour(ci: CanvasItem, r: Rect2, ink: Color = Palette.INK) -> void:
 					ci.draw_rect(Rect2(wx, wy, 4, 6), Palette.PAPER)
 		x += w + rng.randi_range(2, 12)
 	# The tide gate: two piers, a lowered gate between them and the control hut on top.
-	var gx := r.position.x + r.size.x * 0.03
 	ci.draw_rect(Rect2(gx, water - 70, 20, 100), ink)
 	ci.draw_rect(Rect2(gx + 130, water - 70, 20, 100), ink)
 	ci.draw_rect(Rect2(gx + 20, water - 14, 110, 10), ink)

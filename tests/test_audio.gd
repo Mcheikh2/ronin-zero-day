@@ -14,6 +14,11 @@ var t
 
 func _write_wav(file_name: String, buf: PackedFloat32Array, rate: int, loop: bool) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	# An empty .gdignore keeps Godot from importing the rendered WAVs as game resources.
+	if not FileAccess.file_exists(OUT + "/.gdignore"):
+		var marker := FileAccess.open(OUT + "/.gdignore", FileAccess.WRITE)
+		if marker != null:
+			marker.close()
 	var w := Sound.to_stream(buf, rate, loop)
 	var err := w.save_to_wav(ProjectSettings.globalize_path(OUT + "/" + file_name + ".wav"))
 	t.eq(err, OK, "wrote tests/tmp/%s.wav" % file_name)

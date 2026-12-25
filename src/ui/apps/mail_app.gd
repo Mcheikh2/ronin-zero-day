@@ -29,6 +29,10 @@ func _ready() -> void:
 	list.item_selected.connect(func(i: int) -> void: select(_ids[i]))
 	list.max_text_lines = 2
 	list.auto_height = false
+	# Typing in the list must not search it: the number keys choose replies (see _unhandled_key_input).
+	list.allow_search = false
+	# A click on the message already shown still opens it, so a new message is marked read.
+	list.allow_reselect = true
 	var list_margin := UiKit.margin(list, 8, 0, 0, 8)
 	list_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(list_margin)
@@ -78,6 +82,12 @@ func refresh() -> void:
 		_show_thread(selected_id)
 	else:
 		_show_empty("Nothing selected.")
+
+
+## Gives the keyboard to the message list (Up and Down move through it; 1-4 choose a reply).
+func focus_list() -> void:
+	if list != null and list.is_visible_in_tree():
+		list.grab_focus()
 
 
 static func _time(cs: CaseState, m: Dictionary) -> String:

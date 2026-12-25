@@ -252,8 +252,15 @@ func focus_sheet(s: Sheet) -> void:
 	for id in sheets:
 		(sheets[id] as Sheet).set_active(id == s.app_id)
 	var app: Control = apps.get(s.app_id)
+	# The keyboard follows the front sheet: a prompt left focused on a sheet behind would swallow
+	# the keys meant for this one (the mail sheet's 1-4, for example).
+	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if focused != null and not s.is_ancestor_of(focused):
+		focused.release_focus()
 	if app is TerminalApp:
 		(app as TerminalApp).focus_input()
+	elif app is MailApp:
+		(app as MailApp).focus_list()
 	_update_rail()
 
 

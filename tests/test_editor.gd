@@ -126,3 +126,32 @@ func test_bundled_missions_open_in_the_editor() -> void:
 	var d2 := MissionDraft.from_mission(H.mission("m1_flour_invoice"))
 	d2.set_field("id", "m1_copy")
 	t.ok(d2.validate()["ok"], "a copy under a new id validates")
+
+
+## Every mission in examples/ passes the editor's full validation (schema, builds on three seeds, its
+## walkthrough reaches its expected outcome) and plays as a practice case through a Session.
+func test_example_missions_validate_and_play() -> void:
+	var names := FileIO.list("res://examples", "json")
+	t.ok(names.size() >= 1, "examples/ holds at least one mission")
+	for name in names:
+		var r := FileIO.read_text("res://examples/" + name)
+		if not t.ok(r["ok"], name + " reads"):
+			continue
+		var p := MissionStore.parse_text(r["text"])
+		if not t.ok(p["ok"], name + " passes the schema: " + "; ".join(p["errors"])):
+			continue
+		var v := MissionDraft.from_mission(p["mission"]).validate()
+		t.ok(v["ok"], name + " validates in the editor: " + "; ".join(v["errors"]))
+		t.eq(name, str(p["mission"]["id"]) + ".json", name + " is named after its id, as the editor saves it")
+		var s := Session.new()
+		s.new_campaign(7, false)
+		s.user_missions = [p["mission"]]
+		t.eq(s.start_case(p["mission"]["id"], true, "user"), "", name + " starts as a practice case")
+		var expect := ""
+		for step in p["mission"]["walkthrough"]:
+			if step.has("expect"):
+				expect = str(step["expect"])
+		var w := Walkthrough.run(s.act, s.case, H.steps(p["mission"]))
+		t.ok(w["ok"], name + " walkthrough plays: " + "; ".join(w.get("errors", [])))
+		t.eq(s.case.result.get("outcome", ""), expect, name + " reaches its expected outcome through the session")
+		t.eq(s.campaign.completed.size(), 0, name + " as practice leaves the campaign untouched")

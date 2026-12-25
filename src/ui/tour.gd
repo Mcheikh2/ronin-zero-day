@@ -7,6 +7,7 @@ class_name Tour
 extends RefCounted
 
 const SEED := 2031
+const SHOT_SIZE := Vector2i(1600, 900)
 
 var main: Main = null
 var cap: Node = null
@@ -69,6 +70,13 @@ func _play(steps: Array, from: int, to: int) -> void:
 ## Waits for the e-paper flash and any fades to finish (real time, whatever the frame rate), then
 ## saves the frame.
 func _shot(shot_name: String) -> void:
+	# Windows can shrink a window while the tour runs (a display or work-area change). The captures
+	# are meant to be 1600x900, so the size is put back first, and the change is reported.
+	var size := DisplayServer.window_get_size()
+	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED and size != SHOT_SIZE:
+		print("[tour] window was %dx%d before %s; set back to %dx%d" % [size.x, size.y, shot_name, SHOT_SIZE.x, SHOT_SIZE.y])
+		DisplayServer.window_set_size(SHOT_SIZE)
+		await main.get_tree().create_timer(0.3).timeout
 	await main.get_tree().create_timer(0.45).timeout
 	await cap.shot(shot_name)
 

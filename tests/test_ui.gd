@@ -288,3 +288,190 @@ func test_continue_and_a_career_to_its_ending() -> void:
 	main.continue_game()
 	await _frames(2)
 	t.ok(main.current is EndingScreen, "an ended career continues to its ending")
+
+
+# --- The first case played with input events only ------------------------------------------------
+# After the title, nothing below calls a game function: keys are typed into the terminal, messages
+# are opened with a click (reads) or with Ctrl+M and the arrow keys (replies), a number key picks the
+# reply, an answer is typed into a report field and "File the report" is clicked twice. The steps are
+# the mission's own walkthrough, turned into those events.
+
+var _last: Dictionary = {}
+var _typed_field := false
+
+
+func _type(text: String) -> void:
+	for i in text.length():
+		var ev := InputEventKey.new()
+		ev.unicode = text.unicode_at(i)
+		ev.pressed = true
+		t.root.push_input(ev)
+		var up := ev.duplicate() as InputEventKey
+		up.pressed = false
+		t.root.push_input(up)
+
+
+## Mouse events are pushed in the viewport's own coordinates: headless, the window is 0x0 and the
+## stretch transform would scale window coordinates far off the screen.
+func _click_at(pos: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = pos
+	move.global_position = pos
+	t.root.push_input(move, true)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.button_mask = MOUSE_BUTTON_MASK_LEFT
+	ev.position = pos
+	ev.global_position = pos
+	ev.pressed = true
+	t.root.push_input(ev, true)
+	var up := ev.duplicate() as InputEventMouseButton
+	up.pressed = false
+	up.button_mask = 0
+	t.root.push_input(up, true)
+
+
+func _click(c: Control) -> void:
+	_click_at(c.get_global_rect().get_center())
+
+
+## Brings an app's sheet to the front with its Ctrl shortcut (the shortcuts toggle, so only when needed).
+func _front(id: String, key: Key) -> void:
+	if main.desktop.front_app() != id:
+		_key(key, true)
+	await _frames(3)
+
+
+func _type_command(line: String) -> String:
+	await _front("terminal", KEY_T)
+	var term := main.desktop.apps["terminal"] as TerminalApp
+	if not term.input.has_focus():
+		return "the terminal prompt does not have the keyboard"
+	_last = {}
+	_type(line)
+	_key(KEY_ENTER)
+	await _frames(1)
+	if _last.is_empty():
+		return "Enter ran nothing for: " + line
+	return "" if _last.get("ok", false) else "command failed: %s: %s" % [line, " / ".join(_last.get("lines", PackedStringArray()))]
+
+
+func _click_message(mid: String) -> String:
+	await _front("mail", KEY_M)
+	var mail := main.desktop.apps["mail"] as MailApp
+	var i := mail._ids.find(mid)
+	if i < 0:
+		return "message %s is not in the inbox" % mid
+	_click_at(mail.list.get_global_rect().position + mail.list.get_item_rect(i).get_center())
+	await _frames(2)
+	if mail.selected_id != mid:
+		return "the click did not select %s" % mid
+	return "" if main.session.case.message(mid)["read"] else "the click did not open %s" % mid
+
+
+## Ctrl+M, then Up and Down to the message: the keyboard alone, as a player who never touches the mouse.
+func _select_by_keys(mid: String) -> String:
+	await _front("mail", KEY_M)
+	var mail := main.desktop.apps["mail"] as MailApp
+	var target := mail._ids.find(mid)
+	if target < 0:
+		return "message %s is not in the inbox" % mid
+	for i in 20:
+		if mail.selected_id == mid:
+			break
+		_key(KEY_UP if target < mail._ids.find(mail.selected_id) else KEY_DOWN)
+		await _frames(1)
+	if mail.selected_id != mid:
+		return "Up and Down did not reach %s" % mid
+	return "" if main.session.case.message(mid)["read"] else "reaching %s with the keys did not open it" % mid
+
+
+func _play_by_input(s: Dictionary) -> String:
+	var cs := main.session.case
+	if s.has("cmd"):
+		return await _type_command(MissionBuilder.fill(str(s["cmd"]), cs.vars))
+	if s.has("tag_grep"):
+		var path := MissionBuilder.fill(str(s["tag_grep"][0]), cs.vars)
+		var needle := MissionBuilder.fill(str(s["tag_grep"][1]), cs.vars).replace("\"", "\\\"")
+		var err := await _type_command("grep -n \"%s\" %s" % [needle, path])
+		if err != "":
+			return err
+		var lines: PackedStringArray = _last.get("lines", PackedStringArray())
+		var num := lines[0].get_slice(":", 0) if lines.size() > 0 else ""
+		if not num.is_valid_int():
+			return "no line number in the grep output"
+		return await _type_command("tag %s:%s" % [path, num])
+	if s.has("read"):
+		return await _click_message(str(s["read"]))
+	if s.has("choose"):
+		var mid := str(s["choose"][0])
+		var err2 := await _select_by_keys(mid)
+		if err2 != "":
+			return err2
+		var choices: Array = cs.message(mid)["choices"]
+		var idx := -1
+		for i in choices.size():
+			if choices[i]["id"] == str(s["choose"][1]):
+				idx = i
+		_key((KEY_1 + idx) as Key)
+		await _frames(2)
+		return "" if cs.message(mid)["chosen"] == str(s["choose"][1]) else "key %d did not pick the reply" % (idx + 1)
+	if s.has("answer"):
+		var qid := str(s["answer"][0])
+		var text := MissionBuilder.fill(str(s["answer"][1]), cs.vars)
+		if cs.question(qid)["kind"] == "choice" or _typed_field:
+			return await _type_command("report answer %s %s" % [qid, text])
+		_typed_field = true
+		await _front("report", KEY_R)
+		var field := (main.desktop.apps["report"] as ReportApp)._fields[qid] as LineEdit
+		_click(field)
+		await _frames(1)
+		if not field.has_focus():
+			return "a click on the answer field did not focus it"
+		_type(text)
+		_key(KEY_ENTER)
+		await _frames(2)
+		return "" if str(cs.answers.get(qid, "")) == text else "typing into the field did not record the answer"
+	if s.has("file"):
+		await _front("report", KEY_R)
+		var report := main.desktop.apps["report"] as ReportApp
+		_click(report.file_btn)
+		await _frames(2)
+		if cs.filed:
+			return "one click filed without asking again"
+		_click(report.file_btn)
+		await _frames(3)
+		return "" if cs.filed else "the second click did not file"
+	return "unknown step"
+
+
+func test_input_events_alone_play_the_first_case() -> void:
+	await _setup()
+	main.acted.connect(func(_a: Dictionary, r: Dictionary, _p: String, _n: PackedStringArray) -> void: _last = r)
+	_typed_field = false
+	_key(KEY_SPACE)
+	await _frames(2)
+	_key(KEY_SPACE)
+	await _frames(3)
+	if not t.ok(main.current is TitleScreen, "two key presses reach the title"):
+		return
+	var focused := main.get_viewport().gui_get_focus_owner()
+	t.ok(focused is Button and (focused as Button).text == "New career", "the title puts the keyboard on New career")
+	_key(KEY_ENTER)
+	await _frames(4)
+	if not t.ok(main.current == main.desktop and main.session.case != null, "Enter on New career starts the first case"):
+		return
+	var cs := main.session.case
+	var keys_before := cs.history.size()
+	for s in Tour._steps(cs.mission):
+		var err := await _play_by_input(s)
+		if not t.ok(err == "", "%s by input: %s" % [JSON.stringify(s), err]):
+			return
+	t.ok(cs.history.size() - keys_before >= 15, "%d command lines were typed key by key" % (cs.history.size() - keys_before))
+	t.eq(cs.answers.size(), cs.questions.size(), "every question answered")
+	await _frames(3)
+	t.ok(main.current is DebriefScreen, "the second click on File the report opens the debrief")
+	t.eq(main.session.last_result.get("outcome"), "recovered", "played by input, the case reaches its best outcome")
+	_key(KEY_ENTER)
+	await _frames(3)
+	t.ok(main.current == main.desktop and main.session.campaign.completed.has("m1_flour_invoice"), "Enter on the debrief returns to the desk with the case recorded")
