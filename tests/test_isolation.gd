@@ -27,6 +27,8 @@ const FORBIDDEN := [
 const FILE_TOKENS := ["FileAccess", "DirAccess", "ConfigFile", "save_png", "save_jpg", "save_webp", "save_exr", "save_to_wav"]
 const FILE_ALLOWED := ["res://src/persist/", "res://addons/ronin_capture/"]
 
+var t
+
 
 func _scripts() -> PackedStringArray:
 	var out := PackedStringArray()

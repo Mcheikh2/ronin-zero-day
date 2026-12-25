@@ -7,6 +7,8 @@
 class_name Walkthrough
 extends RefCounted
 
+const BACKSLASH := "\\"
+
 
 ## `act` takes an action dictionary and returns CaseState.apply's result (CaseState.apply or Session.act).
 ## Returns {"ok": bool, "errors": PackedStringArray, "outcome": String, "steps": int}.
@@ -31,7 +33,7 @@ static func step(act: Callable, cs: CaseState, s: Dictionary) -> String:
 		return "" if r.get("ok", false) else "command failed: " + " / ".join(r.get("lines", PackedStringArray()))
 	if s.has("tag_grep"):
 		var path := MissionBuilder.fill(str(s["tag_grep"][0]), cs.vars)
-		var needle := MissionBuilder.fill(str(s["tag_grep"][1]), cs.vars).replace("\\", "\\\\").replace("\"", "\\\"")
+		var needle := MissionBuilder.fill(str(s["tag_grep"][1]), cs.vars).replace(BACKSLASH, BACKSLASH + BACKSLASH).replace("\"", BACKSLASH + "\"")
 		var r2: Dictionary = act.call({"type": "cmd", "line": "grep -n \"%s\" %s" % [needle, path]})
 		var lines: PackedStringArray = r2.get("lines", PackedStringArray())
 		if not r2.get("ok", false) or lines.is_empty():

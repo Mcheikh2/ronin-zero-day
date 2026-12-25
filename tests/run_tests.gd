@@ -19,6 +19,7 @@ const SUITES := [
 	"res://tests/test_save_load.gd",
 	"res://tests/test_determinism.gd",
 	"res://tests/test_autoplay.gd",
+	"res://tests/test_scripts.gd",
 	"res://tests/test_audio.gd",
 	"res://tests/test_ui.gd",
 ]
@@ -143,4 +144,8 @@ func _run() -> void:
 				failed += 1
 				break
 	print("\n%d passed, %d failed, %d checks, %.1f s" % [passed, failed, checks, (Time.get_ticks_msec() - _started) / 1000.0])
+	# Let queued frees and the audio thread settle before exiting, so nothing is reported as leaked.
+	for i in 10:
+		await process_frame
+	await create_timer(0.3).timeout
 	quit(0 if failed == 0 and passed > 0 else 1)

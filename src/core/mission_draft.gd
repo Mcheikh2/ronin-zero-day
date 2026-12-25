@@ -223,3 +223,98 @@ static func build_check(m: Dictionary, case_seed: int) -> PackedStringArray:
 static func playtest(m: Dictionary, case_seed: int) -> Dictionary:
 	var cs := CaseState.new(m, case_seed, {}, true)
 	return Walkthrough.run(cs.apply, cs, m.get("walkthrough", []))
+
+
+## Replaces the item with the same id in a list (hosts, messages, evidence, questions, events) or
+## appends it. Updating a host keeps its files unless the new item brings its own.
+func upsert(key: String, item: Dictionary) -> void:
+	var id := str(item.get("id", ""))
+	var i := _find(key, id)
+	var copy := item.duplicate(true)
+	if i < 0:
+		_list(key).append(copy)
+		return
+	if key == "hosts" and not copy.has("files"):
+		copy["files"] = data["hosts"][i].get("files", [])
+	if key == "messages" and not copy.has("choices"):
+		copy["choices"] = data["messages"][i].get("choices", [])
+	data[key][i] = copy
+
+
+func remove_item(key: String, id: String) -> void:
+	var i := _find(key, id)
+	if i >= 0:
+		data[key].remove_at(i)
+
+
+## A small case that validates as it stands: one host, a brief, one piece of evidence, one question
+## and a walkthrough. The editor's "New" starts from it so a first save works at once.
+static func starter(id: String, title: String) -> MissionDraft:
+	var d := blank(id, title)
+	d.add_host("srv", "files.lab", "198.51.100.20", "in", "file server", "The client's file server.")
+	d.add_file("srv", "/var/log/access.log", "2031-04-01 23:42:00 login ok user=clerk from=203.0.113.9\n2031-04-01 23:45:00 delete /srv/records/march.txt by=clerk", "root")
+	d.add_message("brief", "Ines Okafor", "New case: " + title, "A client's records were deleted overnight. Find out from where.", 0)
+	d.add_evidence("ev_login", "srv", "/var/log/access.log", "from=203.0.113.9", "Sign-in from outside", "who")
+	d.add_question("q_ip", "From which address was the account used?", "text", "203.0.113.9", [], ["ev_login"], 50)
+	for s in [{"read": "brief"}, {"cmd": "connect files.lab"}, {"tag_grep": ["/var/log/access.log", "from=203.0.113.9"]},
+			{"answer": ["q_ip", "203.0.113.9"]}, {"file": true}, {"expect": "solved"}]:
+		d.add_step(s)
+	return d
+
+
+## The walkthrough as editable lines: "read brief", "cmd connect srv", "tag_grep /path | text",
+## "choose msg choice", "answer q text", "file", "expect outcome".
+static func steps_to_text(steps: Array) -> String:
+	var lines := PackedStringArray()
+	for s in steps:
+		if typeof(s) != TYPE_DICTIONARY or s.size() != 1:
+			continue
+		var k := str(s.keys()[0])
+		var v: Variant = s[k]
+		match k:
+			"read", "cmd", "expect":
+				lines.append("%s %s" % [k, v])
+			"tag_grep":
+				lines.append("tag_grep %s | %s" % [v[0], v[1]])
+			"choose", "answer":
+				lines.append("%s %s %s" % [k, v[0], v[1]])
+			"file":
+				lines.append("file")
+	return "\n".join(lines)
+
+
+## Parses the editable lines back into steps. Returns {"steps": Array, "errors": PackedStringArray}.
+static func steps_from_text(text: String) -> Dictionary:
+	var steps: Array = []
+	var errors := PackedStringArray()
+	var n := 0
+	for raw in text.split("\n"):
+		n += 1
+		var line := raw.strip_edges()
+		if line.is_empty() or line.begins_with("#"):
+			continue
+		var word := line.get_slice(" ", 0)
+		var rest := line.substr(word.length()).strip_edges()
+		match word:
+			"read", "cmd", "expect":
+				if rest.is_empty():
+					errors.append("line %d: '%s' needs text" % [n, word])
+				else:
+					steps.append({word: rest})
+			"tag_grep":
+				if not rest.contains("|"):
+					errors.append("line %d: write tag_grep PATH | TEXT" % n)
+				else:
+					steps.append({"tag_grep": [rest.get_slice("|", 0).strip_edges(), rest.substr(rest.find("|") + 1).strip_edges()]})
+			"choose", "answer":
+				var a := rest.get_slice(" ", 0)
+				var b := rest.substr(a.length()).strip_edges()
+				if a.is_empty() or b.is_empty():
+					errors.append("line %d: write %s ID %s" % [n, word, "CHOICE" if word == "choose" else "TEXT"])
+				else:
+					steps.append({word: [a, b]})
+			"file":
+				steps.append({"file": true})
+			_:
+				errors.append("line %d: unknown step '%s'" % [n, word])
+	return {"steps": steps, "errors": errors}
