@@ -401,6 +401,17 @@ func _show_file(i: int) -> void:
 		file_text.text = str(files[i].get("text", ""))
 
 
+## Selects a host and one of its files, as clicking them in the two lists does.
+func select_host_file(host_index: int, file_index: int) -> void:
+	if host_index < 0 or host_index >= host_list.item_count:
+		return
+	host_list.select(host_index)
+	_show_host(host_index)
+	if file_index >= 0 and file_index < file_list.item_count:
+		file_list.select(file_index)
+		_show_file(file_index)
+
+
 func _show_message(i: int) -> void:
 	var m: Dictionary = draft.data["messages"][i]
 	m_id.text = str(m.get("id", ""))

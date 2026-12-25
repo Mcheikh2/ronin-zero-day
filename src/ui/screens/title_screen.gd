@@ -1,5 +1,5 @@
-## The title: the name in heavy mono type, the main menu, and a harbour drawn in ink (Port Varrow at
-## low tide: cranes, the tide gate, the water) generated from a fixed seed.
+## The title: the name in heavy mono type, the main menu, and Port Varrow's harbour drawn in ink
+## (Art.harbour: cranes, warehouses, the tide gate, the water) from a fixed seed.
 class_name TitleScreen
 extends Control
 
@@ -45,7 +45,7 @@ func _ready() -> void:
 	col.add_child(UiKit.button("Quit", func() -> void: main.quit_game(), 420))
 	message = UiKit.label("", 14, Palette.RED, true)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	message.custom_minimum_size.x = 620
+	message.custom_minimum_size.x = 420
 	col.add_child(message)
 	info = UiKit.label("", 13, Palette.GREY)
 	info.anchor_top = 1.0
@@ -85,53 +85,5 @@ func _draw() -> void:
 	draw_string(bold, Vector2(140, 268), "ZERO DAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 96, Palette.INK)
 	draw_rect(Rect2(150, 292, 420, 4), Palette.INK)
 	draw_string(Palette.serif(400), Vector2(150, 318), "A digital forensics case file. Port Varrow, March 2031.", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK_SOFT)
-	_draw_harbour(Rect2(Vector2(size.x * 0.46, 90), Vector2(size.x * 0.5, size.y - 180)))
+	Art.harbour(self, Rect2(Vector2(maxf(size.x * 0.44, 640.0), 90), Vector2(size.x * 0.52, size.y - 180)))
 
-
-func _draw_harbour(r: Rect2) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1031
-	var water := r.position.y + r.size.y * 0.66
-	# Moon: a dithered disc.
-	var moon := Vector2(r.position.x + r.size.x * 0.72, r.position.y + r.size.y * 0.18)
-	for y in range(-46, 47, 2):
-		for x in range(-46, 47, 2):
-			if Vector2(x, y).length() < 46 and ((x + y) / 2) % 2 == 0:
-				draw_rect(Rect2(moon + Vector2(x, y), Vector2(2, 2)), Palette.INK)
-	draw_arc(moon, 47, 0, TAU, 64, Palette.INK, 2.0)
-	# Skyline of warehouses.
-	var x0 := r.position.x
-	var x := x0
-	while x < r.position.x + r.size.x:
-		var w := rng.randi_range(40, 90)
-		var h := rng.randi_range(30, 110)
-		draw_rect(Rect2(x, water - h, w, h), Palette.INK)
-		for wy in range(int(water - h) + 10, int(water) - 8, 14):
-			for wx in range(int(x) + 8, int(x + w) - 8, 12):
-				if rng.randf() < 0.18:
-					draw_rect(Rect2(wx, wy, 4, 6), Palette.PAPER)
-		x += w + rng.randi_range(0, 10)
-	# Two cranes.
-	for c in 2:
-		var base := Vector2(r.position.x + r.size.x * (0.22 + 0.4 * c), water - 100)
-		draw_line(base, base + Vector2(0, -190), Palette.INK, 6.0)
-		draw_line(base + Vector2(-50, -170), base + Vector2(170, -170), Palette.INK, 5.0)
-		draw_line(base + Vector2(0, -190), base + Vector2(-50, -170), Palette.INK, 2.0)
-		draw_line(base + Vector2(0, -190), base + Vector2(170, -170), Palette.INK, 2.0)
-		draw_line(base + Vector2(120, -170), base + Vector2(120, -110), Palette.INK, 1.5)
-		draw_rect(Rect2(base + Vector2(110, -112), Vector2(20, 12)), Palette.INK)
-	# The tide gate: two piers and a lowered gate.
-	var gx := r.position.x + r.size.x * 0.08
-	draw_rect(Rect2(gx, water - 60, 18, 90), Palette.INK)
-	draw_rect(Rect2(gx + 120, water - 60, 18, 90), Palette.INK)
-	draw_rect(Rect2(gx + 18, water - 18, 102, 10), Palette.INK)
-	draw_line(Vector2(gx, water - 60), Vector2(gx + 138, water - 60), Palette.INK, 3.0)
-	# Water: broken ink lines.
-	for i in 18:
-		var y := water + 12 + i * 11
-		var xx := r.position.x + rng.randf_range(0, 30)
-		while xx < r.position.x + r.size.x:
-			var seg := rng.randf_range(20, 90)
-			draw_line(Vector2(xx, y), Vector2(minf(xx + seg, r.position.x + r.size.x), y), Color(Palette.INK, 0.85 - i * 0.04), 2.0)
-			xx += seg + rng.randf_range(12, 40)
-	Palette.draw_dither(self, Rect2(r.position.x, water, r.size.x, 6), 0.9)

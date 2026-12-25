@@ -69,8 +69,17 @@ func _draw() -> void:
 	for i in _shown:
 		var line: String = LINES[i]
 		draw_string(Palette.mono_bold() if i == 0 else font, Vector2(ox, oy + 20 + i * 30), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK if i < 2 else Palette.INK_SOFT)
+	# The panel self-test: sixteen grey levels, then a bar that fills as the log prints.
+	if _shown >= 4:
+		for g in 16:
+			var r := Rect2(ox + 640 + g * 30, oy + 20 + 3 * 30 - 18, 24, 24)
+			draw_rect(r, Color(Palette.INK, g / 15.0))
+			draw_rect(r, Palette.INK, false, 1.0)
+	var bar := Rect2(ox, oy + 20 + LINES.size() * 30 - 8, 600, 10)
+	draw_rect(bar, Palette.INK, false, 2.0)
+	Palette.draw_dither(self, Rect2(bar.position + Vector2(2, 2), Vector2((bar.size.x - 4) * float(_shown) / LINES.size(), bar.size.y - 4)), 1.0)
 	if _ready_to_go and fmod(_blink, 1.0) < 0.65:
-		draw_string(Palette.mono_bold(), Vector2(ox, oy + 40 + LINES.size() * 30), "press any key", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK)
+		draw_string(Palette.mono_bold(), Vector2(ox, oy + 50 + LINES.size() * 30), "press any key", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK)
 	Palette.draw_dither(self, Rect2(0, size.y - 10, size.x, 10), 0.5)
 
 

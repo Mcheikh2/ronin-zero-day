@@ -11,6 +11,8 @@ const SEED := 2031
 var main: Main = null
 var cap: Node = null
 var problems := PackedStringArray()
+var _frame_start := 0
+var _scene_ms := PackedFloat64Array()
 
 
 func _init(p_main: Main) -> void:
@@ -64,15 +66,22 @@ func _play(steps: Array, from: int, to: int) -> void:
 		await cap.frames(3)
 
 
+## Waits for the e-paper flash and any fades to finish (real time, whatever the frame rate), then
+## saves the frame.
+func _shot(shot_name: String) -> void:
+	await main.get_tree().create_timer(0.45).timeout
+	await cap.shot(shot_name)
+
+
 func run() -> void:
 	await cap.frames(4)
 	var boot := main.show_boot()
-	await cap.frames(46)
+	await main.get_tree().create_timer(1.25).timeout
 	await cap.shot("01-boot")
 	boot.finish_now()
 	await cap.frames(8)
 	main.show_title()
-	await cap.shot("02-title")
+	await _shot("02-title")
 
 	# A new career: the title's "New career" button makes this call.
 	main.new_career(SEED, true)
@@ -80,49 +89,50 @@ func run() -> void:
 	var steps := _steps(main.session.case.mission)
 	await _play(steps, 0, 3)          # read the brief, help, net
 	(_front("mail") as MailApp).select("brief")
-	await cap.shot("03-desktop")
+	await _shot("03-desktop")
 
 	await _play(steps, 3, 5)          # connect mail.pell, ls the inbox: Rosa writes at 6 minutes
 	(_front("mail") as MailApp).select("rosa1")
-	await cap.shot("04-mail-choice")
+	await _shot("04-mail-choice")
 
-	await _play(steps, 5, 11)         # reply, read, tag, decode base64, tag, grep -n
+	await _play(steps, 5, 9)          # reply to Rosa, read the invoice mail, tag it, decode the attachment
 	_front("terminal")
-	await cap.shot("05-terminal")
+	await _shot("05-terminal")
 
-	await _play(steps, 11, 18)        # tag lines, Theo's request, the till
+	await _play(steps, 9, 18)         # tag lines, grep -n, Theo's request, the till
 	_front("evidence")
-	await cap.shot("06-evidence")
+	await _shot("06-evidence")
 	_front("timeline")
-	await cap.shot("07-timeline")
+	await _shot("07-timeline")
 
 	await _play(steps, 18, 24)        # the report's answers
 	_front("report")
-	await cap.shot("08-report")
+	await _shot("08-report")
 	await _measure("desk, five sheets open, idle", 240)
 
 	await _play(steps, 24, 25)        # file the report
 	await cap.frames(10)
 	if not (main.current is DebriefScreen):
 		problems.append("the debrief did not open after filing")
-	await cap.shot("09-debrief")
+	await _shot("09-debrief")
 
 	main.leave_debrief()
 	await cap.frames(6)
-	await cap.shot("10-cases")
+	await _shot("10-cases")
 
 	var ed := main.desktop.open_app("editor") as EditorApp
 	ed.new_draft("harbour_lab", "The Harbour Lab")
 	var v := ed.validate_draft()
 	if not v["ok"]:
 		problems.append("editor starter draft did not validate")
-	await cap.shot("11-editor")
+	ed.select_host_file(0, 0)
+	await _shot("11-editor")
 	main.desktop.close_app("editor")
 
 	main.open_pause()
-	await cap.shot("12-pause")
+	await _shot("12-pause")
 	main.open_settings()
-	await cap.shot("13-settings")
+	await _shot("13-settings")
 	while main.top_overlay() != null:
 		main.close_overlay(main.top_overlay())
 	await cap.frames(4)
@@ -135,7 +145,7 @@ func run() -> void:
 			continue
 		await cap.frames(3)
 		if id == "m2_low_tide":
-			await _measure_typing(180)
+			await _measure("terminal typing, five sheets open", 180, true)
 		var r := Walkthrough.run(main.act, main.session.case, _steps(main.session.case.mission))
 		if not r["ok"]:
 			problems.append("%s: %s" % [id, "; ".join(r["errors"])])
@@ -145,7 +155,7 @@ func run() -> void:
 		await cap.frames(4)
 	if not (main.current is EndingScreen):
 		problems.append("the career did not reach an ending")
-	await cap.shot("14-ending")
+	await _shot("14-ending")
 
 	_print_act_times()
 	print("[tour] ending: %s; rank %s; rep %s; xp %d" % [main.session.campaign.ending, main.session.campaign.rank_name(), JSON.stringify(main.session.campaign.rep), main.session.campaign.xp])
@@ -155,51 +165,45 @@ func run() -> void:
 	cap.finish()
 
 
-## Frame interval, process time and the viewport's measured render time over n frames.
-func _measure(label: String, n: int) -> void:
+## Measures n frames: the frame interval (paced by vsync), the scene's CPU time per frame (from the
+## start of the process step to the moment drawing starts: scripts, signals, GUI layout) and the
+## viewport's measured render time on the CPU and GPU. With typing on, a command that takes no case
+## time is typed into the terminal every sixth frame, inside the measured window.
+func _measure(label: String, n: int, typing: bool = false) -> void:
+	var lines := ["help", "pwd", "whoami", "date", "history", "notes", "evidence", "timeline", "mail"]
+	var term: TerminalApp = _front("terminal") as TerminalApp if typing else null
 	var vp := main.get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
+	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
+	_scene_ms = PackedFloat64Array()
 	var frame_ms := PackedFloat64Array()
-	var proc_ms := PackedFloat64Array()
 	var cpu_ms := PackedFloat64Array()
 	var gpu_ms := PackedFloat64Array()
 	await main.get_tree().process_frame
 	var last := Time.get_ticks_usec()
+	var typed := 0
 	for i in n:
 		await main.get_tree().process_frame
 		var now := Time.get_ticks_usec()
+		_frame_start = now
 		frame_ms.append((now - last) / 1000.0)
 		last = now
-		proc_ms.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		if typing and i % 6 == 0:
+			term.submit(lines[typed % lines.size()])
+			typed += 1
 		cpu_ms.append(RenderingServer.viewport_get_measured_render_time_cpu(vp))
 		gpu_ms.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
-	RenderingServer.viewport_set_measure_render_time(vp, false)
-	print("[perf] %s: %d frames | frame interval %s | process %s | render cpu %s | render gpu %s" % [label, n, _stats(frame_ms), _stats(proc_ms), _stats(cpu_ms), _stats(gpu_ms)])
-
-
-## The same measurement while a command is typed and printed every sixth frame (commands that take
-## no case time, so the case itself is not changed).
-func _measure_typing(n: int) -> void:
-	var lines := ["help", "pwd", "whoami", "date", "history", "notes", "evidence", "timeline", "mail"]
-	var term := _front("terminal") as TerminalApp
-	var vp := main.get_viewport().get_viewport_rid()
-	RenderingServer.viewport_set_measure_render_time(vp, true)
-	var frame_ms := PackedFloat64Array()
-	var proc_ms := PackedFloat64Array()
 	await main.get_tree().process_frame
-	var last := Time.get_ticks_usec()
-	var k := 0
-	for i in n:
-		if i % 6 == 0:
-			term.submit(lines[k % lines.size()])
-			k += 1
-		await main.get_tree().process_frame
-		var now := Time.get_ticks_usec()
-		frame_ms.append((now - last) / 1000.0)
-		last = now
-		proc_ms.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
 	RenderingServer.viewport_set_measure_render_time(vp, false)
-	print("[perf] terminal typing, %d commands over %d frames | frame interval %s | process %s" % [k, n, _stats(frame_ms), _stats(proc_ms)])
+	_frame_start = 0
+	print("[perf] %s: %d frames%s | frame interval %s | scene cpu %s | render cpu %s | render gpu %s" % [label, n,
+		(", %d commands typed" % typed) if typing else "", _stats(frame_ms), _stats(_scene_ms), _stats(cpu_ms), _stats(gpu_ms)])
+
+
+func _on_pre_draw() -> void:
+	if _frame_start > 0:
+		_scene_ms.append((Time.get_ticks_usec() - _frame_start) / 1000.0)
 
 
 func _print_act_times() -> void:

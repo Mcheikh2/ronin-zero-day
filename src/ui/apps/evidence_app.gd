@@ -82,7 +82,7 @@ func _card(cs: CaseState, t: Dictionary) -> Control:
 	if t["evidence"] != "":
 		v.add_child(UiKit.label(cs.evidence_label(t["evidence"]), 14, Palette.INK, true))
 	var line := UiKit.label(str(t["text"]), 13, Palette.INK_SOFT)
-	line.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size.x = 220
 	v.add_child(line)
 	v.add_child(UiKit.label("sha256 %s  case min %d" % [str(t["sha256"]).left(10), t["at"]], 11, Palette.GREY))

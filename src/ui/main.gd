@@ -29,6 +29,7 @@ var career_active := false           ## false behind the title and in the editor
 var load_problems := PackedStringArray()
 var act_usec := PackedInt64Array()   ## time of every act(), for the performance notes
 var capture: Node = null
+var tour: Tour = null                ## kept here so the coroutine outlives _ready
 var _since_save := 0
 var _debrief_pending := false
 var _flash_tween: Tween = null
@@ -70,7 +71,8 @@ func _ready() -> void:
 	add_child(sound)
 	apply_settings()
 	if touring():
-		Tour.new(self).run()
+		tour = Tour.new(self)
+		tour.run()
 	else:
 		show_boot()
 
@@ -370,6 +372,8 @@ func apply_settings() -> void:
 func _open_overlay(o: Control) -> Control:
 	overlay_root.add_child(o)
 	overlays.append(o)
+	for other: Control in overlays:
+		other.queue_redraw()
 	sound.play("refresh")
 	flash()
 	return o
@@ -402,6 +406,8 @@ func close_overlay(o: Control) -> void:
 	overlays.erase(o)
 	o.hide()
 	o.queue_free()
+	for other: Control in overlays:
+		other.queue_redraw()
 	if current is TitleScreen:
 		(current as TitleScreen).refresh()
 	elif overlays.is_empty() and current == desktop and desktop.front_app() != "":

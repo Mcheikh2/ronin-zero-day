@@ -29,14 +29,18 @@ func _ready() -> void:
 	list.item_selected.connect(func(i: int) -> void: select(_ids[i]))
 	list.max_text_lines = 2
 	list.auto_height = false
-	left.add_child(UiKit.margin(list, 8, 0, 0, 8))
+	var list_margin := UiKit.margin(list, 8, 0, 0, 8)
+	list_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(list_margin)
 	split.add_child(left)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	thread_box = UiKit.vbox(14)
 	thread_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(UiKit.margin(thread_box, 18, 14, 18, 14))
+	var thread_margin := UiKit.margin(thread_box, 18, 14, 18, 14)
+	thread_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(thread_margin)
 	split.add_child(scroll)
 	refresh()
 
@@ -61,7 +65,8 @@ func refresh() -> void:
 		elif not m["read"]:
 			mark = "* "
 		var kind := "chat" if m["channel"] == "chat" else "mail"
-		list.add_item("%s%s  %s\n   %s: %s" % [mark, _time(cs, m), m["from"], kind, m.get("subject", "")])
+		list.add_item("%s%s  %s: %s" % [mark, _time(cs, m), m["from"], m.get("subject", "")])
+		list.set_item_tooltip(list.item_count - 1, "%s from %s: %s" % [kind, m["from"], m.get("subject", "")])
 		_ids.append(m["id"])
 		if not m["read"]:
 			list.set_item_custom_fg_color(list.item_count - 1, Palette.INK)

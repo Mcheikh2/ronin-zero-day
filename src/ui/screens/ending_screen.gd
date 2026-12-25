@@ -41,9 +41,11 @@ func _ready() -> void:
 	page.add_child(UiKit.label("%s  ·  %d xp  ·  clients %+d  ·  City %+d  ·  press %+d  ·  career seed %d" % [c.rank_name(), c.xp, c.rep["clients"], c.rep["city"], c.rep["press"], c.campaign_seed], 15, Palette.INK_SOFT))
 	page.add_child(UiKit.prose("Every career seed builds different logs, addresses, times and keys. Other replies lead to other endings.", 16, 400, Palette.INK_SOFT))
 	var b := UiKit.button("Back to the title", func() -> void: main.show_title(), 300)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	page.add_child(b)
 	b.grab_focus.call_deferred()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Palette.PAPER)
+	Art.harbour(self, Rect2(Vector2(size.x * 0.52, size.y * 0.6), Vector2(size.x * 0.44, size.y * 0.4)), Palette.PAPER_DEEP)

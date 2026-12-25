@@ -44,20 +44,20 @@ static func serif(weight: int = 400) -> Font:
 	return fv
 
 
-## A 2x2 checker of ink and nothing, tiled for dithered shadows and overlays.
+## A 2x2 checker of white and nothing, tiled and tinted for dithered shadows and overlays.
 static func dither() -> ImageTexture:
 	if _dither != null:
 		return _dither
 	var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	img.set_pixel(0, 0, INK)
-	img.set_pixel(1, 1, INK)
+	img.set_pixel(0, 0, Color.WHITE)
+	img.set_pixel(1, 1, Color.WHITE)
 	_dither = ImageTexture.create_from_image(img)
 	return _dither
 
 
-## Draws a dithered rectangle (every other pixel in ink) on a CanvasItem.
-static func draw_dither(ci: CanvasItem, rect: Rect2, alpha: float = 1.0) -> void:
+## Draws a dithered rectangle (every other pixel in ink, or in the colour given) on a CanvasItem.
+static func draw_dither(ci: CanvasItem, rect: Rect2, alpha: float = 1.0, color: Color = INK) -> void:
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return
-	ci.draw_texture_rect(dither(), rect, true, Color(1, 1, 1, alpha))
+	ci.draw_texture_rect(dither(), rect, true, Color(color, alpha))

@@ -26,7 +26,9 @@ func _ready() -> void:
 	add_child(UiKit.fill(scroll))
 	var page := UiKit.vbox(14)
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(UiKit.margin(page, 170, 60, 170, 50))
+	var page_margin := UiKit.margin(page, 170, 60, 170, 50)
+	page_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(page_margin)
 
 	page.add_child(UiKit.caps("Case report  ·  " + str(mission.get("client", "")), 14, Palette.INK_SOFT))
 	var head := UiKit.hbox(30)

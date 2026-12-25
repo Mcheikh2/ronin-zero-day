@@ -58,14 +58,16 @@ func _ready() -> void:
 	_build_status()
 	_build_rail()
 	_build_tutorial()
+	# Notices print at the bottom left, under the sheets' title bars and away from Ines's card.
 	toast_box = UiKit.vbox(6)
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast_box.anchor_left = 1.0
-	toast_box.anchor_right = 1.0
-	toast_box.offset_left = -440
-	toast_box.offset_right = -20
-	toast_box.offset_top = 48
-	toast_box.offset_bottom = 48
+	toast_box.anchor_top = 1.0
+	toast_box.anchor_bottom = 1.0
+	toast_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	toast_box.offset_left = 146
+	toast_box.offset_right = 566
+	toast_box.offset_top = -16
+	toast_box.offset_bottom = -16
 	add_child(toast_box)
 	main.acted.connect(func(_a: Dictionary, _r: Dictionary, _p: String, notices: PackedStringArray) -> void:
 		for n in notices:

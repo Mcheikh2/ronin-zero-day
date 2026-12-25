@@ -30,8 +30,10 @@ class Overlay extends Control:
 	func build() -> void:
 		pass
 
+	## Only the top overlay dims what is under it, so stacked sheets do not darken twice.
 	func _draw() -> void:
-		Palette.draw_dither(self, Rect2(Vector2.ZERO, size), 0.42)
+		if main.top_overlay() == self:
+			Palette.draw_dither(self, Rect2(Vector2.ZERO, size), 0.36)
 
 	## Esc is handled by Main, which closes the top overlay.
 	func close() -> void:
@@ -107,7 +109,7 @@ class SettingsPanel extends Overlay:
 		sheet.add_child(row2)
 		sheet.add_child(_toggle("E-ink refresh flash when sheets open", "game/refresh_flash"))
 		sheet.add_child(_toggle("Ines's tutorial notes", "game/tutorial_hints"))
-		sheet.add_child(UiKit.label("Saved to %s as you change them." % SettingsStore.path, 12, Palette.GREY))
+		sheet.add_child(UiKit.label("Saved as you change them (settings.cfg in the game's user folder).", 12, Palette.GREY))
 		sheet.add_child(UiKit.button("Done  (Esc)", close))
 		if first != null:
 			first.grab_focus.call_deferred()
