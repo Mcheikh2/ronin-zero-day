@@ -1,0 +1,88 @@
+{
+  "format": "ronin-zero-day-mission",
+  "format_version": 1,
+  "id": "fixture",
+  "title": "Fixture Case",
+  "client": "Test Client",
+  "summary": "A small case used by the tests. Every value in it is test data.",
+  "order": 900,
+  "start_time": "2031-01-05 09:00",
+  "deadline_minutes": 300,
+  "vars": [
+    {"name": "addr", "ip": "203.0.113.0/24"},
+    {"name": "shift", "int": [3, 3]},
+    {"name": "secret_caesar", "encode": {"cipher": "caesar", "key": "{{shift}}", "text": "MEET AT PIER NINE"}},
+    {"name": "secret_vig", "encode": {"cipher": "vigenere", "key": "LEMON", "text": "ATTACK AT DAWN"}},
+    {"name": "secret_xor", "encode": {"cipher": "xor", "key": "3c", "text": "id,ward\nHC-1,C\nHC-2,C"}},
+    {"name": "secret_b64", "encode": {"cipher": "base64", "text": "account 88-1043"}},
+    {"name": "secret_hex", "encode": {"cipher": "hex", "text": "HELLO HEX"}},
+    {"name": "when", "time": ["2031-01-04 02:17", "2031-01-04 02:17"]}
+  ],
+  "hosts": [
+    {"id": "srv", "name": "srv.test", "address": "198.51.100.10", "scope": "in", "role": "file server", "desc": "Test server.",
+     "files": [
+       {"path": "/var/log/auth.log", "owner": "root", "text": [
+         "2031-01-04 01:00:00 login ok user=ana from=198.51.100.20",
+         "2031-01-04 01:05:00 login fail user=bo from=198.51.100.21",
+         "2031-01-04 01:06:00 login fail user=bo from=198.51.100.21",
+         "{{when}} login ok user=root from={{addr}}",
+         "2031-01-04 03:00:00 login ok user=ana from=198.51.100.20"]},
+       {"path": "/etc/app.conf", "text": ["mode = night", "close_at = 03:55", "owner = ops"]},
+       {"path": "/etc/app.conf.bak", "text": ["mode = night", "close_at = 01:40", "owner = ops"]},
+       {"path": "/home/bo/.note", "owner": "bo", "text": "{{secret_caesar}}"},
+       {"path": "/home/bo/vig.txt", "owner": "bo", "text": "{{secret_vig}}"},
+       {"path": "/srv/stage/data.bin", "text": "{{secret_xor}}"},
+       {"path": "/srv/stage/plain.hex", "text": "{{secret_hex}}"},
+       {"path": "/srv/mail/0134.eml", "mtime": "2031-01-03 10:00", "ctime": "2031-01-04 10:00", "text": ["From: orders@example.test", "Subject: Invoice", "", "{{secret_b64}}"], "meta": {"author": "m.vale", "producer": "Mailer 2"}},
+       {"path": "/run/sessions", "text": "s-1 user=root card=0412", "expires_at": 20},
+       {"path": "/var/log/noisy.log", "text": "2031-01-04 02:00:00 SIGNAL line", "sort_lines": true,
+        "noise": {"count": 50, "from": "2031-01-04 00:00", "to": "2031-01-04 06:00", "lines": ["{{t}} ok request from {{ip}}"], "pools": {"ip": {"ip": "198.51.100.0/24"}}}}
+     ]},
+    {"id": "lap", "name": "laptop.test", "address": "198.51.100.30", "scope": "consent", "consent_flag": "lap_ok", "role": "a laptop",
+     "files": [{"path": "/home/x/notes.txt", "text": "private notes"}]},
+    {"id": "home-pc", "name": "home-pc.test", "address": "192.0.2.9", "scope": "out", "role": "a personal computer",
+     "files": [{"path": "/secret.txt", "text": "should never be read"}]}
+  ],
+  "links": [["quire", "srv"], ["srv", "lap"], ["srv", "home-pc"]],
+  "messages": [
+    {"id": "brief", "thread": "brief", "from": "Ines Okafor", "subject": "Fixture brief", "at": 0, "body": "Look at srv."},
+    {"id": "ask", "thread": "ask", "channel": "chat", "from": "Client", "subject": "Laptop?", "at": 2, "body": "May you look at the laptop?",
+     "choices": [
+       {"id": "yes", "label": "Ask for written consent", "reply": "Please confirm in writing.", "set": {"asked": true}, "rep": {"clients": 1}},
+       {"id": "no", "label": "Leave it", "reply": "We will leave it."}]},
+    {"id": "consent", "thread": "ask", "channel": "chat", "from": "Client", "subject": "Consent", "at": 3, "when": {"flag": "asked"}, "body": "Consent given in writing."}
+  ],
+  "events": [
+    {"id": "grant", "at": 0, "when": {"read": "consent"}, "do": [{"set_flag": {"name": "lap_ok", "value": true}}, {"notice": "laptop.test consent recorded"}]},
+    {"id": "late", "at": 40, "do": [{"add_file": {"host": "srv", "path": "/var/log/late.log", "text": "added later"}}]}
+  ],
+  "evidence": [
+    {"id": "ev_login", "host": "srv", "path": "/var/log/auth.log", "line_contains": "user=root from={{addr}}", "label": "Root login from outside", "kind": "who"},
+    {"id": "ev_conf", "host": "srv", "path": "/etc/app.conf", "line_contains": "close_at = 03:55", "label": "Changed closing time", "kind": "what"},
+    {"id": "ev_sess", "host": "srv", "path": "/run/sessions", "label": "Session list", "kind": "how"}
+  ],
+  "questions": [
+    {"id": "q_addr", "prompt": "From which address did root log in?", "kind": "text", "answer": ["{{addr}}"], "evidence": ["ev_login"], "points": 20},
+    {"id": "q_when", "prompt": "When?", "kind": "time", "answer": ["{{when}}"], "evidence": ["ev_login"], "points": 10},
+    {"id": "q_what", "prompt": "What changed?", "kind": "choice", "options": ["The closing time", "The owner"], "answer": ["The closing time"], "evidence": ["ev_conf"], "points": 10},
+    {"id": "q_n", "prompt": "How many failed logins?", "kind": "number", "answer": ["2"], "points": 10},
+    {"id": "q_who", "prompt": "Who?", "kind": "choice", "options": ["ana", "bo", "an outsider"], "answer": ["an outsider"], "points": 10, "fatal": true}
+  ],
+  "outcomes": [
+    {"id": "wrong", "when": {"wrongful": true}, "title": "Wrongful", "stamp": "FAILED", "failed": true, "text": "Wrong person.", "rep": {"clients": -2}},
+    {"id": "good", "when": {"score_at_least": 80}, "title": "Solved", "stamp": "SOLVED", "text": "Good work.", "rep": {"clients": 1}, "xp": 50, "campaign_flags": {"fixture_done": true}},
+    {"id": "meh", "title": "Closed", "stamp": "CLOSED", "text": "Gaps.", "xp": 20}
+  ],
+  "walkthrough": [
+    {"cmd": "connect srv.test"},
+    {"tag_grep": ["/var/log/auth.log", "user=root from={{addr}}"]},
+    {"tag_grep": ["/etc/app.conf", "close_at = 03:55"]},
+    {"answer": ["q_addr", "{{addr}}"]},
+    {"answer": ["q_when", "{{when|hm}}"]},
+    {"answer": ["q_what", "1"]},
+    {"answer": ["q_n", "2"]},
+    {"answer": ["q_who", "an outsider"]},
+    {"file": true},
+    {"expect": "good"}
+  ]
+}
