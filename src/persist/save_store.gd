@@ -1,5 +1,5 @@
 ## Versioned save files in user://saves. A file holds {format, version, saved_at, checksum, payload};
-## the checksum is the SHA-256 of the payload's canonical JSON. Damaged, truncated, wrong-typed and
+## the checksum is the SHA-256 of the canonical JSON of everything else, so any edit is detected. Damaged, truncated, wrong-typed and
 ## newer files are refused with a message (Session.load_save then checks every field and replays the
 ## open case). Writes go through FileIO.write_atomic, which keeps the previous file as a .bak.
 class_name SaveStore
@@ -10,14 +10,21 @@ const VERSION := 1
 const DIR := "user://saves"
 const SLOTS: PackedStringArray = ["autosave", "slot1", "slot2", "slot3"]
 
+## Where slots live. Tests point this at a scratch folder so they never touch a player's saves.
+static var dir: String = DIR
+
 
 static func path_of(slot: String) -> String:
-	return "%s/%s.json" % [DIR, slot]
+	return "%s/%s.json" % [dir, slot]
+
+
+static func checksum(version: int, saved_at: String, payload: Dictionary) -> String:
+	return TextUtil.canonical_json({"format": FORMAT, "version": version, "saved_at": saved_at, "payload": TextUtil.normalize(payload)}).sha256_text()
 
 
 static func encode(payload: Dictionary, saved_at: String) -> String:
 	var doc := {"format": FORMAT, "version": VERSION, "saved_at": saved_at,
-		"checksum": TextUtil.canonical_json(payload).sha256_text(), "payload": payload}
+		"checksum": checksum(VERSION, saved_at, payload), "payload": payload}
 	return JSON.stringify(TextUtil.normalize(doc), "  ", true)
 
 
@@ -42,7 +49,7 @@ static func decode(text: String) -> Dictionary:
 		return fail.call("the save version is invalid")
 	if typeof(doc.get("payload")) != TYPE_DICTIONARY or typeof(doc.get("checksum")) != TYPE_STRING or typeof(doc.get("saved_at")) != TYPE_STRING:
 		return fail.call("the save is missing parts or has wrong types")
-	if TextUtil.canonical_json(doc["payload"]).sha256_text() != doc["checksum"]:
+	if checksum(doc["version"], doc["saved_at"], doc["payload"]) != doc["checksum"]:
 		return fail.call("the save's checksum does not match: it was damaged or edited")
 	return {"ok": true, "payload": doc["payload"], "saved_at": doc["saved_at"], "error": ""}
 

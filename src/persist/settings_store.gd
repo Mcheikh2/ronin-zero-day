@@ -5,6 +5,8 @@ class_name SettingsStore
 extends RefCounted
 
 const PATH := "user://settings.cfg"
+## The settings file in use. Tests point this at a scratch file.
+static var path: String = PATH
 const RESOLUTIONS: PackedStringArray = ["1280x720", "1600x900", "1920x1080", "2560x1440"]
 const WINDOW_MODES: PackedStringArray = ["windowed", "fullscreen"]
 const UI_SCALES: PackedFloat32Array = [0.9, 1.0, 1.15, 1.3]
@@ -101,7 +103,7 @@ static func serialize(s: Dictionary) -> String:
 
 ## Returns {"settings", "rejected", "error"}; a missing file gives the defaults without an error.
 static func load_settings() -> Dictionary:
-	var r := FileIO.read_text(PATH)
+	var r := FileIO.read_text(path)
 	if not r["ok"]:
 		return {"settings": defaults(), "rejected": PackedStringArray(), "error": "" if r["error"] == "missing" else str(r["error"])}
 	var p := parse(r["text"])
@@ -114,4 +116,4 @@ static func save_settings(s: Dictionary) -> Dictionary:
 	for key in DEFAULTS:
 		if s.has(key) and is_valid(key, s[key]):
 			clean[key] = s[key]
-	return FileIO.write_atomic(PATH, serialize(clean), false)
+	return FileIO.write_atomic(path, serialize(clean), false)

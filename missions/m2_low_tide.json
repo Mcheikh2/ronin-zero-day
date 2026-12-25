@@ -180,7 +180,7 @@
     {"id": "q_card", "prompt": "Which badge card unlocked console B for that session?", "kind": "text", "answer": ["0412"], "evidence": ["ev_session", "ev_pumphall"], "points": 20},
     {"id": "q_who", "prompt": "Who made the change?", "kind": "choice",
      "options": ["Iker Baptiste", "Noor Haddad", "Lev Andersen", "Saoirse Quinn"],
-     "answer": ["Iker Baptiste"], "evidence": ["ev_carpark", "ev_permit"], "points": 30, "fatal": true},
+     "answer": ["Iker Baptiste"], "evidence": ["ev_carpark"], "points": 30, "fatal": true},
     {"id": "q_weak", "prompt": "What let the change hide behind someone else's name?", "kind": "choice",
      "options": ["An account shared by four people, and a lost card that was never disabled", "An unpatched controller", "A weak firewall", "Missing backups"],
      "answer": ["An account shared by four people, and a lost card that was never disabled"], "evidence": ["ev_lost", "ev_shared"], "points": 20},

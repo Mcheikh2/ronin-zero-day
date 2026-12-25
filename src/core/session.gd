@@ -118,7 +118,7 @@ static func _check_action(a: Variant) -> String:
 	var t: Variant = a.get("type")
 	if typeof(t) != TYPE_STRING or not ACTION_TYPES.has(t):
 		return "an action has an unknown type"
-	var fields: Dictionary = {"cmd": ["line"], "read": ["msg"], "choose": ["msg", "choice"], "answer": ["q", "text"], "review": [], "file": []}[t]
+	var fields: Array = {"cmd": ["line"], "read": ["msg"], "choose": ["msg", "choice"], "answer": ["q", "text"], "review": [], "file": []}[t]
 	for f in fields:
 		if typeof(a.get(f)) != TYPE_STRING or str(a[f]).length() > 400:
 			return "an action has a malformed '%s'" % f

@@ -8,6 +8,9 @@ const BUNDLED_DIR := "res://missions"
 const USER_DIR := "user://missions"
 const MAX_TEXT := 1500000
 
+## Where editor missions live. Tests point this at a scratch folder.
+static var user_dir: String = USER_DIR
+
 
 ## Returns {"ok", "errors": PackedStringArray, "mission": Dictionary}.
 static func parse_text(text: String) -> Dictionary:
@@ -49,15 +52,15 @@ static func load_bundled() -> Dictionary:
 
 
 static func user_path(id: String) -> String:
-	return "%s/%s.json" % [USER_DIR, id]
+	return "%s/%s.json" % [user_dir, id]
 
 
 ## Returns {"missions": Array, "errors": PackedStringArray}.
 static func load_user() -> Dictionary:
 	var out: Array = []
 	var errors := PackedStringArray()
-	for name in FileIO.list(USER_DIR, "json"):
-		var r := FileIO.read_text(USER_DIR + "/" + name)
+	for name in FileIO.list(user_dir, "json"):
+		var r := FileIO.read_text(user_dir + "/" + name)
 		if not r["ok"]:
 			errors.append("%s: %s" % [name, r["error"]])
 			continue
