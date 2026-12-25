@@ -21,7 +21,7 @@ You need Godot 4.5.1 (the standard build). From the repository folder:
 
 ```sh
 godot --headless --path . --import                         # once, and after adding fonts or images
-godot --headless --path . -s res://tests/run_tests.gd      # all suites; exit code = failures
+godot --headless --path . -s res://tests/run_tests.gd      # all suites; exits 0 if all pass, else 1
 godot --headless --path . -s res://tests/run_tests.gd -- --only=shell,missions   # some suites
 godot --path .                                             # play
 ```

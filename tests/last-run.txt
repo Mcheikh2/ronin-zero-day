@@ -1,0 +1,157 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+Ronin: Zero Day - tests (Godot 4.5.1-stable (official))
+
+== test_text_ciphers.gd
+ok    test_sanitize_removes_controls_and_bidi (0 ms)
+ok    test_bytes_to_text_never_errors (0 ms)
+ok    test_time_parse_and_format (0 ms)
+ok    test_canonical_json_is_stable (0 ms)
+ok    test_caesar_and_rot13 (0 ms)
+ok    test_vigenere_known_vector (0 ms)
+ok    test_base64_matches_engine (1 ms)
+ok    test_hex_and_xor (0 ms)
+ok    test_glob (0 ms)
+
+== test_vfs.gd
+ok    test_normalize_clamps_at_root (0 ms)
+ok    test_write_list_remove (0 ms)
+ok    test_volatile_files_expire (0 ms)
+ok    test_hash_follows_content (0 ms)
+
+== test_shell.gd
+ok    test_tokenizer (0 ms)
+ok    test_help_whoami_date_history_clear (4 ms)
+ok    test_ls_cd_pwd_find (5 ms)
+ok    test_cat_head_tail_wc (5 ms)
+ok    test_grep_flags (593 ms)
+ok    test_pipes_sort_uniq_cut (5 ms)
+ok    test_diff_stat_hash (4 ms)
+ok    test_decode_every_scheme (5 ms)
+ok    test_net_connect_scope_and_consent (4 ms)
+ok    test_tag_evidence_timeline_untag (4 ms)
+ok    test_volatile_expiry_and_events_follow_the_clock (6 ms)
+ok    test_mail_and_report_commands (4 ms)
+ok    test_redirect_only_into_home (4 ms)
+ok    test_notes_and_completion (4 ms)
+ok    test_command_costs_move_the_clock (4 ms)
+
+== test_isolation.gd
+      42 scripts scanned, 59 forbidden tokens, 0 problems
+ok    test_source_scan_finds_no_forbidden_api (35 ms)
+ok    test_persistence_refuses_host_paths (0 ms)
+      2088 commands with hostile arguments, 11762 output lines, 0 leaks
+ok    test_hostile_arguments_never_reach_the_host (92 ms)
+ok    test_hostile_mission_data_is_refused_or_neutralised (46 ms)
+
+== test_missions.gd
+ok    test_bundled_missions_load (35 ms)
+ok    test_build_checks_over_seeds (236 ms)
+      m1_flour_invoice: 6 walkthroughs in 28.1 ms
+      m2_low_tide: 6 walkthroughs in 32.3 ms
+      m3_quiet_ward: 6 walkthroughs in 47.0 ms
+      m4_ink_and_source: 6 walkthroughs in 30.6 ms
+      m5_zero_day: 6 walkthroughs in 17.8 ms
+ok    test_walkthroughs_solve_every_mission (194 ms)
+ok    test_walkthroughs_tag_every_evidence_item (63 ms)
+ok    test_wrong_accusation_fails_every_mission (61 ms)
+ok    test_unanswered_fatal_question_is_not_wrongful (38 ms)
+ok    test_tutorial_completes_along_the_first_case (41 ms)
+ok    test_addresses_are_documentation_ranges (95 ms)
+ok    test_domains_are_fictional (39 ms)
+ok    test_no_real_attack_tooling_in_missions (38 ms)
+ok    test_campaign_path_reaches_every_mission (34 ms)
+      m1_flour_invoice: 3.18 ms to build a case
+      m2_low_tide: 2.91 ms to build a case
+      m3_quiet_ward: 5.86 ms to build a case
+      m4_ink_and_source: 3.31 ms to build a case
+      m5_zero_day: 0.97 ms to build a case
+ok    test_case_build_time (362 ms)
+
+== test_branching.gd
+ok    test_m1_calling_the_bank_changes_the_ending (44 ms)
+ok    test_m1_suspecting_theo_sends_his_reply (44 ms)
+ok    test_m2_volatile_session_list_is_lost_at_restart (41 ms)
+ok    test_m2_briefing_staff_purges_the_car_park_log (56 ms)
+ok    test_m2_tagging_first_keeps_evidence_through_the_purge (44 ms)
+ok    test_m3_letting_ben_delete_scrubs_the_case (49 ms)
+ok    test_m3_talking_to_the_press_leaks (56 ms)
+ok    test_m4_giving_up_the_source (43 ms)
+ok    test_m4_addon_deletes_its_log (41 ms)
+ok    test_m5_consent_reinstall_and_endings (91 ms)
+ok    test_deadline_files_the_report (69 ms)
+
+== test_campaign.gd
+ok    test_ranks (0 ms)
+ok    test_first_offers (56 ms)
+ok    test_reputation_gates_the_courier_case (164 ms)
+ok    test_results_update_the_campaign (61 ms)
+ok    test_practice_cases_change_nothing (68 ms)
+ok    test_two_failures_dismiss_the_analyst (0 ms)
+ok    test_final_case_sets_the_ending_and_reputation_is_clamped (0 ms)
+ok    test_case_seeds_are_reproducible (0 ms)
+ok    test_campaign_dict_round_trip_and_refusals (56 ms)
+ok    test_user_missions_are_practice_only (64 ms)
+
+== test_editor.gd
+ok    test_create_save_load_play (90 ms)
+ok    test_json_export_reimports (3 ms)
+ok    test_broken_drafts_are_refused (22 ms)
+ok    test_save_refuses_invalid_mission (2 ms)
+ok    test_bundled_missions_open_in_the_editor (443 ms)
+ok    test_example_missions_validate_and_play (25 ms)
+
+== test_save_load.gd
+ok    test_save_load_continue_identically (139 ms)
+ok    test_refuses_damaged_and_truncated_files (79 ms)
+ok    test_refuses_wrong_types_newer_and_edited_files (61 ms)
+ok    test_refuses_non_utf8_files (4 ms)
+ok    test_session_refuses_inconsistent_saves (162 ms)
+ok    test_atomic_write_keeps_a_backup (94 ms)
+ok    test_file_access_stays_in_the_sandbox (0 ms)
+ok    test_settings_round_trip_and_hostile_values (7 ms)
+
+== test_determinism.gd
+ok    test_same_seed_same_case (129 ms)
+ok    test_different_seeds_change_the_case (248 ms)
+ok    test_replaying_the_log_reproduces_the_state (148 ms)
+ok    test_save_and_reload_at_every_step_continues_identically (3838 ms)
+ok    test_campaign_seed_reproduces_a_whole_case (137 ms)
+ok    test_simulation_uses_no_clock_or_unseeded_randomness (10 ms)
+
+== test_autoplay.gd
+      typed 19 commands, case clock 38 min, xp 70
+      first commands: quire:~ $ help | quire:~ $ net | quire:~ $ connect mail.pell | mail.pell:/ $ ls /srv/mail/rosa/inbox | mail.pell:/ $ cat /srv/mail/rosa/inbox/0134.eml | mail.pell:/ $ tag /srv/mail/rosa/inbox/0134.eml
+ok    test_autoplay_solves_the_first_case_with_typed_commands (61 ms)
+      route A ranks: Trainee, Examiner, Senior Examiner, Lead Examiner; rep {"city":7,"clients":6,"press":7}; xp 540
+ok    test_full_campaign_reaches_zero_day (97 ms)
+ok    test_campaign_without_the_courier_ends_differently (93 ms)
+ok    test_two_wrongful_reports_end_the_career (76 ms)
+
+== test_scripts.gd
+      41 scripts compiled, 0 failed
+ok    test_every_game_script_compiles (537 ms)
+
+== test_audio.gd
+      key        34 ms  peak  -10.5 dBFS  RMS  -27.0 dBFS  DC +0.000000  largest step 0.318  largest 2nd difference 0.5270
+      refresh   180 ms  peak  -14.0 dBFS  RMS  -26.7 dBFS  DC -0.000000  largest step 0.156  largest 2nd difference 0.2142
+      chime     949 ms  peak   -8.0 dBFS  RMS  -21.7 dBFS  DC -0.000000  largest step 0.154  largest 2nd difference 0.0510
+      alert     420 ms  peak   -8.4 dBFS  RMS  -12.8 dBFS  DC -0.000000  largest step 0.164  largest 2nd difference 0.0574
+      stamp     320 ms  peak   -4.4 dBFS  RMS  -18.2 dBFS  DC +0.000000  largest step 0.101  largest 2nd difference 0.1185
+ok    test_sound_effects_are_clean (85 ms)
+      music   16 s loop at 11025 Hz  peak   -5.2 dBFS  RMS  -15.9 dBFS  DC +0.000000  seam step 0.05266 (inner max 0.12026)  render 273 ms
+ok    test_music_loop_is_seamless (405 ms)
+ok    test_renders_are_identical_every_time (117 ms)
+ok    test_sixteen_bit_conversion_does_not_clip (106 ms)
+
+== test_ui.gd
+ok    test_boot_title_and_a_new_career (205 ms)
+ok    test_a_case_played_through_the_screens (362 ms)
+ok    test_pause_settings_and_save_slots (287 ms)
+ok    test_keyboard_shortcuts_open_and_close_sheets (180 ms)
+ok    test_editor_round_trip_from_the_title (526 ms)
+ok    test_continue_and_a_career_to_its_ending (1483 ms)
+ok    test_input_events_alone_play_the_first_case (1208 ms)
+ok    test_sheets_drag_and_resize_with_the_mouse (249 ms)
+
+102 passed, 0 failed, 1550 checks, 15.8 s

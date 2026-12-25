@@ -108,3 +108,10 @@ Found while writing the input-events test: after Ctrl+M the terminal prompt kept
 and the number keys went to the terminal instead of the mail. A sheet brought to the front now takes the
 focus from the sheet behind, and the mail sheet gives it to its message list. The test fails without the
 fix.
+
+## D-17 The resize corner is its own control
+
+Found while writing the drag-and-resize test: dragging a sheet by its title strip worked, but the resize
+corner drawn on every sheet did nothing, because the sheet's content fills it up to the frame and took the
+press. A small transparent control now sits above the content in that corner and hands its mouse events to
+the sheet. It draws nothing, so no frame changes. The test fails without it.

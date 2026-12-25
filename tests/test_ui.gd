@@ -254,6 +254,28 @@ func test_editor_round_trip_from_the_title() -> void:
 	ed.f_id.text = "Bad Id!"
 	t.ok(not ed.validate_draft()["ok"] and ed.message_text().contains("Not valid"), "a bad id is refused with a message")
 
+	# The route examples/README.md gives a player: paste a case into the JSON tab, press "Import this
+	# text", then Validate, Save and Play as practice.
+	ed.j_text.text = "{ \"id\": \"half a case\""
+	t.ok(not ed.import_json(ed.j_text.text) and ed.message_text().contains("Not imported"), "broken JSON is refused with a message")
+	var src := FileIO.read_text("res://examples/ex_regatta_board.json")
+	t.ok(src["ok"], "the example file reads")
+	ed.j_text.text = str(src.get("text", ""))
+	t.ok(ed.import_json(ed.j_text.text), "the example imports: " + ed.message_text())
+	t.ok(ed.message_text().begins_with("Imported 'The Regatta Board'"), "the editor says it imported: " + ed.message_text())
+	t.eq(ed.f_id.text, "ex_regatta_board", "the editor shows the imported case, id kept")
+	t.ok(ed.save_draft()["ok"], "the imported example validates and saves: " + ed.message_text())
+	t.ok(not main.session.find_mission("ex_regatta_board", "user").is_empty(), "listed as a mission of mine")
+	t.eq(ed.play_draft(), "", "the imported example plays as practice")
+	cs = main.session.case
+	r = Walkthrough.run(main.act, cs, Tour._steps(cs.mission))
+	t.ok(r["ok"] and r["outcome"] == "restored", "its walkthrough reaches its best outcome: %s %s" % [r["outcome"], "; ".join(r["errors"])])
+	await _frames(3)
+	t.ok(main.current is DebriefScreen, "a debrief after the example's play")
+	main.leave_debrief()
+	await _frames(2)
+	t.ok(not SaveStore.exists("autosave"), "still no career save")
+
 
 func test_continue_and_a_career_to_its_ending() -> void:
 	await _setup()
@@ -475,3 +497,55 @@ func test_input_events_alone_play_the_first_case() -> void:
 	_key(KEY_ENTER)
 	await _frames(3)
 	t.ok(main.current == main.desktop and main.session.campaign.completed.has("m1_flour_invoice"), "Enter on the debrief returns to the desk with the case recorded")
+
+
+## Presses the left button at a, moves to b in four steps with the button held, and releases at b, all
+## as viewport events (see _click_at for the coordinates).
+func _drag_mouse(a: Vector2, b: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = a
+	move.global_position = a
+	t.root.push_input(move, true)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.button_mask = MOUSE_BUTTON_MASK_LEFT
+	ev.position = a
+	ev.global_position = a
+	ev.pressed = true
+	t.root.push_input(ev, true)
+	for k in range(1, 5):
+		var mm := InputEventMouseMotion.new()
+		mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+		mm.position = a.lerp(b, k / 4.0)
+		mm.global_position = mm.position
+		mm.relative = (b - a) / 4.0
+		t.root.push_input(mm, true)
+	var up := ev.duplicate() as InputEventMouseButton
+	up.position = b
+	up.global_position = b
+	up.pressed = false
+	up.button_mask = 0
+	t.root.push_input(up, true)
+
+
+## Sheets move when their title bar is dragged and grow from their corner grip, by mouse events alone.
+func test_sheets_drag_and_resize_with_the_mouse() -> void:
+	await _setup()
+	main.new_career(80, true)
+	await _frames(4)
+	for pair in [["mail", KEY_M], ["terminal", KEY_T]]:
+		var id: String = pair[0]
+		await _front(id, pair[1])
+		var s: Sheet = main.desktop.sheets[id]
+		var pos0 := s.position
+		var size0 := s.size
+		var g := s.get_global_rect().position
+		_drag_mouse(g + Vector2(80, 12), g + Vector2(80 - 90, 12 + 40))
+		await _frames(2)
+		t.eq(s.position, pos0 + Vector2(-90, 40), id + ": dragging the title bar moves the sheet")
+		t.eq(s.size, size0, id + ": dragging keeps the size")
+		var corner := s.get_global_rect().end - Vector2(5, 5)
+		_drag_mouse(corner, corner + Vector2(70, 30))
+		await _frames(2)
+		t.eq(s.size, size0 + Vector2(70, 30), id + ": the corner grip resizes the sheet")
+		t.eq(s.position, pos0 + Vector2(-90, 40), id + ": resizing keeps the position")

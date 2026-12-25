@@ -27,7 +27,8 @@ First version, built in one day by RONIN Labs. Runs from source with Godot 4.5.1
   depend on both; six endings for the final case (one of them a failure), and dismissal after two failed
   cases.
 - Mission editor: create, edit (hosts and files, mail, evidence, questions, walkthrough, JSON), validate on
-  three seeds with the walkthrough played, save to the user folder, play as practice.
+  three seeds with the walkthrough played, save to the user folder, play as practice; import a case pasted
+  as JSON.
 - Saves: an autosave and three slots, versioned JSON with a checksum, atomic writes with a backup, refusal
   of damaged, truncated, wrong-typed, edited or newer files with a message; load from backup.
 - Settings in `user://settings.cfg`: master, music and effects volume, window mode, resolution, interface

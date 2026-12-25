@@ -33,3 +33,7 @@ User missions never change the career: they are always practice.
 `tests/test_editor.gd` (`test_example_missions_validate_and_play`) loads every `.json` file in this folder,
 runs the editor's full validation on it (schema, builds on seeds 1-3, its walkthrough on each seed), checks
 that it is named after its id, and plays it as a practice case through a `Session` to its expected outcome.
+
+`tests/test_ui.gd` (`test_editor_round_trip_from_the_title`) also follows "Playing it" on the game's own screens
+(run headless): it puts this file's text in the editor's JSON tab, imports it, validates and saves it, and plays it as
+practice to its best outcome. It also checks that broken JSON is refused with a message.

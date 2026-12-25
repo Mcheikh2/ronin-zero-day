@@ -33,7 +33,7 @@ jobs:
       - name: Import the project (registers script classes, imports fonts)
         run: '"$RUNNER_TEMP/godot" --headless --path . --import'
 
-      - name: Run the tests (exit code = number of failures)
+      - name: Run the tests (exit code 0 when every test passes, 1 otherwise)
         run: '"$RUNNER_TEMP/godot" --headless --path . -s res://tests/run_tests.gd | tee test-output.txt'
         shell: bash -o pipefail {0}
 

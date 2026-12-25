@@ -23,6 +23,7 @@ var _resize := false
 var _grab := Vector2.ZERO
 var _start_rect := Rect2()
 var _close: Button = null
+var _grip: Control = null   ## transparent, above the content, so the corner can be grabbed
 
 
 func setup(p_app_id: String, p_title: String, p_content: Control, rect: Rect2, p_shortcut: String = "") -> Sheet:
@@ -54,6 +55,14 @@ func _ready() -> void:
 	add_child(_close)
 	if content != null:
 		add_child(content)
+	# The content fills the sheet up to its frame, so without this control a press on the drawn resize
+	# corner would reach the content and never the sheet. Added last, it sits above the content.
+	_grip = Control.new()
+	_grip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_grip.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
+	_grip.focus_mode = Control.FOCUS_NONE
+	_grip.gui_input.connect(_on_grip_input)
+	add_child(_grip)
 	_layout()
 	resized.connect(_layout)
 
@@ -65,7 +74,18 @@ func _layout() -> void:
 	if content != null:
 		content.position = Vector2(2, TITLE_H)
 		content.size = Vector2(size.x - 4, size.y - TITLE_H - 2)
+	if _grip != null:
+		_grip.position = size - Vector2(GRIP, GRIP)
+		_grip.size = Vector2(GRIP, GRIP)
 	queue_redraw()
+
+
+## Mouse events on the corner grip, handled as if they happened on the sheet itself.
+func _on_grip_input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		var e := event.duplicate() as InputEventMouse
+		e.position += _grip.position
+		_gui_input(e)
 
 
 func set_active(on: bool) -> void:

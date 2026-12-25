@@ -50,5 +50,5 @@ start and end at silence.
 Loudness is recorded as RMS in dBFS, not as LUFS: no loudness meter was run. The default volumes are
 master 80 %, music 50 % and effects 80 %.
 
-The music loop renders in about a quarter of a second on the build machine (249 ms in the last test run),
+The music loop renders in under a third of a second on the build machine (273 ms in the run saved in `tests/last-run.txt`),
 on a worker thread, so the title appears before it is ready; the music starts when it is.

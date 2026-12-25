@@ -1,0 +1,60 @@
+Capture tour logs, 2026-12-25 (copied from the git-ignored scratch folder before it was deleted;
+the absolute project path is shortened to <project>).
+
+Machine: Windows 11 Pro, NVIDIA GeForce RTX 5070 Ti, driver 621.40, OpenGL 3.3 Compatibility renderer,
+vsync on (frames paced at about 180 Hz). Other agents were building on the same machine at the time.
+
+Command (from the project folder, after: source "$RONIN_ROOT/tools/env.sh"):
+  timeout 300 bash "$GODOT_ISO" --path . --resolution 1600x900 -- --ronin-shots="$RONIN_ROOT_WIN\\games\\ronin-zero-day\\docs\\screenshots"
+
+=== Run 3 (final, 14:49 CET, code of commit 4bf703a): the screenshots in docs/screenshots ===
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.40 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5070 Ti
+
+[ronin-capture] capture mode on, writing to <project>\docs\screenshots
+[ronin-capture] saved <project>\docs\screenshots/01-boot.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/02-title.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/03-desktop.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/04-mail-choice.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/05-terminal.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/06-evidence.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/07-timeline.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/08-report.png (1600x900)
+[perf] desk, five sheets open, idle: 240 frames | frame interval mean 5.54 / p95 5.96 / max 6.48 ms | scene cpu mean 0.11 / p95 0.22 / max 0.64 ms | render cpu mean 1.90 / p95 2.53 / max 3.30 ms | render gpu mean 0.20 / p95 0.50 / max 1.68 ms
+[ronin-capture] saved <project>\docs\screenshots/09-debrief.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/10-cases.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/11-editor.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/12-pause.png (1600x900)
+[ronin-capture] saved <project>\docs\screenshots/13-settings.png (1600x900)
+[perf] terminal typing, five sheets open: 180 frames, 30 commands typed | frame interval mean 6.21 / p95 8.75 / max 29.81 ms | scene cpu mean 1.68 / p95 6.22 / max 27.95 ms | render cpu mean 1.26 / p95 1.75 / max 3.75 ms | render gpu mean 0.19 / p95 0.56 / max 1.22 ms
+[tour] m2_low_tide -> quiet_full
+[tour] m3_quiet_ward -> full
+[tour] m4_ink_and_source -> full
+[tour] m5_zero_day -> zero_day
+[ronin-capture] saved <project>\docs\screenshots/14-ending.png (1600x900)
+[perf] Main.act (one player action, simulation only): 198 actions | mean 0.22 / p95 0.45 / max 0.88 ms
+[tour] ending: zero_day; rank Lead Examiner; rep {"city":7,"clients":6,"press":7}; xp 540
+[tour] 0 problem(s)
+[ronin-capture] tour finished, 14 shot(s)
+
+=== Run 2 (14:25 CET, code of commit fa7335b): perf lines only; its screenshots were replaced by run 3 ===
+[perf] desk, five sheets open, idle: 240 frames | frame interval mean 5.87 / p95 7.64 / max 44.67 ms | scene cpu mean 0.09 / p95 0.20 / max 0.77 ms | render cpu mean 1.27 / p95 1.75 / max 2.43 ms | render gpu mean 0.14 / p95 0.31 / max 0.90 ms
+[perf] terminal typing, five sheets open: 180 frames, 30 commands typed | frame interval mean 5.74 / p95 5.99 / max 15.16 ms | scene cpu mean 1.02 / p95 3.95 / max 13.91 ms | render cpu mean 0.73 / p95 0.95 / max 1.26 ms | render gpu mean 0.13 / p95 0.28 / max 0.64 ms
+[tour] m2_low_tide -> quiet_full
+[tour] m3_quiet_ward -> full
+[tour] m4_ink_and_source -> full
+[tour] m5_zero_day -> zero_day
+[perf] Main.act (one player action, simulation only): 198 actions | mean 0.12 / p95 0.23 / max 0.57 ms
+[tour] ending: zero_day; rank Lead Examiner; rep {"city":7,"clients":6,"press":7}; xp 540
+[tour] 0 problem(s)
+
+=== Run 1 (14:18 CET, working tree just before commit fa7335b): perf lines only; screenshots went to scratch and were discarded ===
+[perf] desk, five sheets open, idle: 240 frames | frame interval mean 5.53 / p95 5.63 / max 6.11 ms | scene cpu mean 0.04 / p95 0.07 / max 0.59 ms | render cpu mean 1.01 / p95 1.25 / max 1.47 ms | render gpu mean 0.12 / p95 0.28 / max 1.05 ms
+[perf] terminal typing, five sheets open: 180 frames, 30 commands typed | frame interval mean 5.74 / p95 5.75 / max 13.97 ms | scene cpu mean 0.95 / p95 3.27 / max 12.78 ms | render cpu mean 0.66 / p95 0.86 / max 1.41 ms | render gpu mean 0.12 / p95 0.29 / max 0.62 ms
+[tour] m2_low_tide -> quiet_full
+[tour] m3_quiet_ward -> full
+[tour] m4_ink_and_source -> full
+[tour] m5_zero_day -> zero_day
+[perf] Main.act (one player action, simulation only): 198 actions | mean 0.10 / p95 0.19 / max 0.49 ms
+[tour] ending: zero_day; rank Lead Examiner; rep {"city":7,"clients":6,"press":7}; xp 540
+[tour] 0 problem(s)

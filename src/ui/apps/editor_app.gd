@@ -554,6 +554,7 @@ func import_json(text: String) -> bool:
 		_say("Not imported:\n" + "\n".join(p["errors"].slice(0, 12)), true)
 		return false
 	open_mission(p["mission"])
+	_say("Imported '%s'. Validate it, then Save to keep it in your missions folder." % str(p["mission"].get("title", "")), false)
 	return true
 
 

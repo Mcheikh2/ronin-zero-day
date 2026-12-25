@@ -163,7 +163,7 @@ and reloads at every step of a case and compares). Random numbers come only from
 
 `run_tests.gd` is a `SceneTree` script: it loads each suite, runs every `test_*` function (awaiting the
 ones that need frames), counts checks, and fails a test if the engine prints any error or warning while it
-runs (a `Logger` is attached). The exit code is the number of failed tests. Suites: text and ciphers,
+runs (a `Logger` is attached). The exit code is 0 when every test passes and 1 otherwise. Suites: text and ciphers,
 virtual file system, shell, isolation, missions, branching, campaign, editor, save and load,
 determinism, autoplay, script compilation, audio, UI. The UI suite instantiates `scenes/main.tscn`
 headless and drives it with the same calls and with real input events; it writes only under
