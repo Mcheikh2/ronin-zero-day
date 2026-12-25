@@ -1,0 +1,174 @@
+Fresh-clone check, 2026-12-25 (copied from the git-ignored scratch folder before it was deleted).
+
+Clone: git clone . scratch/fresh-clone   (commit aa614a7), then, inside the clone:
+  timeout 300 bash "$GODOT_ISO" --headless --path . --import
+    -> exit 0 in 17.2 s, 0 lines with ERROR or WARNING (its progress output is not kept here)
+  timeout 400 bash "$GODOT_ISO" --headless --path . -s res://tests/run_tests.gd   (started 14:19 UTC)
+    -> exit 0, output below
+  timeout 120 bash "$GODOT_ISO" --path . --resolution 1600x900 --quit-after 900
+    -> a 1600x900 window running the normal game start for 900 frames (no frames were captured), exit 0,
+       0 lines with ERROR or WARNING; output at the end
+
+=== Test run in the clone ===
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+Ronin: Zero Day - tests (Godot 4.5.1-stable (official))
+
+== test_text_ciphers.gd
+ok    test_sanitize_removes_controls_and_bidi (0 ms)
+ok    test_bytes_to_text_never_errors (0 ms)
+ok    test_time_parse_and_format (0 ms)
+ok    test_canonical_json_is_stable (0 ms)
+ok    test_caesar_and_rot13 (0 ms)
+ok    test_vigenere_known_vector (0 ms)
+ok    test_base64_matches_engine (1 ms)
+ok    test_hex_and_xor (0 ms)
+ok    test_glob (0 ms)
+
+== test_vfs.gd
+ok    test_normalize_clamps_at_root (0 ms)
+ok    test_write_list_remove (0 ms)
+ok    test_volatile_files_expire (0 ms)
+ok    test_hash_follows_content (0 ms)
+
+== test_shell.gd
+ok    test_tokenizer (0 ms)
+ok    test_help_whoami_date_history_clear (5 ms)
+ok    test_ls_cd_pwd_find (5 ms)
+ok    test_cat_head_tail_wc (5 ms)
+ok    test_grep_flags (585 ms)
+ok    test_pipes_sort_uniq_cut (5 ms)
+ok    test_diff_stat_hash (4 ms)
+ok    test_decode_every_scheme (5 ms)
+ok    test_net_connect_scope_and_consent (5 ms)
+ok    test_tag_evidence_timeline_untag (5 ms)
+ok    test_volatile_expiry_and_events_follow_the_clock (6 ms)
+ok    test_mail_and_report_commands (6 ms)
+ok    test_redirect_only_into_home (5 ms)
+ok    test_notes_and_completion (4 ms)
+ok    test_command_costs_move_the_clock (4 ms)
+
+== test_isolation.gd
+      42 scripts scanned, 59 forbidden tokens, 0 problems
+ok    test_source_scan_finds_no_forbidden_api (36 ms)
+ok    test_persistence_refuses_host_paths (0 ms)
+      2088 commands with hostile arguments, 11762 output lines, 0 leaks
+ok    test_hostile_arguments_never_reach_the_host (95 ms)
+ok    test_hostile_mission_data_is_refused_or_neutralised (57 ms)
+
+== test_missions.gd
+ok    test_bundled_missions_load (40 ms)
+ok    test_build_checks_over_seeds (254 ms)
+      m1_flour_invoice: 6 walkthroughs in 29.6 ms
+      m2_low_tide: 6 walkthroughs in 38.5 ms
+      m3_quiet_ward: 6 walkthroughs in 60.5 ms
+      m4_ink_and_source: 6 walkthroughs in 37.7 ms
+      m5_zero_day: 6 walkthroughs in 19.7 ms
+ok    test_walkthroughs_solve_every_mission (226 ms)
+ok    test_walkthroughs_tag_every_evidence_item (68 ms)
+ok    test_wrong_accusation_fails_every_mission (65 ms)
+ok    test_unanswered_fatal_question_is_not_wrongful (39 ms)
+ok    test_tutorial_completes_along_the_first_case (42 ms)
+ok    test_addresses_are_documentation_ranges (96 ms)
+ok    test_domains_are_fictional (39 ms)
+ok    test_no_real_attack_tooling_in_missions (42 ms)
+ok    test_campaign_path_reaches_every_mission (38 ms)
+      m1_flour_invoice: 3.34 ms to build a case
+      m2_low_tide: 3.13 ms to build a case
+      m3_quiet_ward: 6.00 ms to build a case
+      m4_ink_and_source: 3.49 ms to build a case
+      m5_zero_day: 1.05 ms to build a case
+ok    test_case_build_time (386 ms)
+
+== test_branching.gd
+ok    test_m1_calling_the_bank_changes_the_ending (45 ms)
+ok    test_m1_suspecting_theo_sends_his_reply (43 ms)
+ok    test_m2_volatile_session_list_is_lost_at_restart (41 ms)
+ok    test_m2_briefing_staff_purges_the_car_park_log (44 ms)
+ok    test_m2_tagging_first_keeps_evidence_through_the_purge (42 ms)
+ok    test_m3_letting_ben_delete_scrubs_the_case (45 ms)
+ok    test_m3_talking_to_the_press_leaks (57 ms)
+ok    test_m4_giving_up_the_source (52 ms)
+ok    test_m4_addon_deletes_its_log (54 ms)
+ok    test_m5_consent_reinstall_and_endings (77 ms)
+ok    test_deadline_files_the_report (56 ms)
+
+== test_campaign.gd
+ok    test_ranks (0 ms)
+ok    test_first_offers (53 ms)
+ok    test_reputation_gates_the_courier_case (149 ms)
+ok    test_results_update_the_campaign (58 ms)
+ok    test_practice_cases_change_nothing (65 ms)
+ok    test_two_failures_dismiss_the_analyst (0 ms)
+ok    test_final_case_sets_the_ending_and_reputation_is_clamped (0 ms)
+ok    test_case_seeds_are_reproducible (0 ms)
+ok    test_campaign_dict_round_trip_and_refusals (55 ms)
+ok    test_user_missions_are_practice_only (61 ms)
+
+== test_editor.gd
+ok    test_create_save_load_play (76 ms)
+ok    test_json_export_reimports (2 ms)
+ok    test_broken_drafts_are_refused (15 ms)
+ok    test_save_refuses_invalid_mission (2 ms)
+ok    test_bundled_missions_open_in_the_editor (387 ms)
+ok    test_example_missions_validate_and_play (28 ms)
+
+== test_save_load.gd
+ok    test_save_load_continue_identically (130 ms)
+ok    test_refuses_damaged_and_truncated_files (77 ms)
+ok    test_refuses_wrong_types_newer_and_edited_files (69 ms)
+ok    test_refuses_non_utf8_files (3 ms)
+ok    test_session_refuses_inconsistent_saves (151 ms)
+ok    test_atomic_write_keeps_a_backup (97 ms)
+ok    test_file_access_stays_in_the_sandbox (0 ms)
+ok    test_settings_round_trip_and_hostile_values (7 ms)
+
+== test_determinism.gd
+ok    test_same_seed_same_case (124 ms)
+ok    test_different_seeds_change_the_case (252 ms)
+ok    test_replaying_the_log_reproduces_the_state (141 ms)
+ok    test_save_and_reload_at_every_step_continues_identically (4486 ms)
+ok    test_campaign_seed_reproduces_a_whole_case (139 ms)
+ok    test_simulation_uses_no_clock_or_unseeded_randomness (10 ms)
+
+== test_autoplay.gd
+      typed 19 commands, case clock 38 min, xp 70
+      first commands: quire:~ $ help | quire:~ $ net | quire:~ $ connect mail.pell | mail.pell:/ $ ls /srv/mail/rosa/inbox | mail.pell:/ $ cat /srv/mail/rosa/inbox/0134.eml | mail.pell:/ $ tag /srv/mail/rosa/inbox/0134.eml
+ok    test_autoplay_solves_the_first_case_with_typed_commands (64 ms)
+      route A ranks: Trainee, Examiner, Senior Examiner, Lead Examiner; rep {"city":7,"clients":6,"press":7}; xp 540
+ok    test_full_campaign_reaches_zero_day (89 ms)
+ok    test_campaign_without_the_courier_ends_differently (92 ms)
+ok    test_two_wrongful_reports_end_the_career (88 ms)
+
+== test_scripts.gd
+      41 scripts compiled, 0 failed
+ok    test_every_game_script_compiles (659 ms)
+
+== test_audio.gd
+      key        34 ms  peak  -10.5 dBFS  RMS  -27.0 dBFS  DC +0.000000  largest step 0.318  largest 2nd difference 0.5270
+      refresh   180 ms  peak  -14.0 dBFS  RMS  -26.7 dBFS  DC -0.000000  largest step 0.156  largest 2nd difference 0.2142
+      chime     949 ms  peak   -8.0 dBFS  RMS  -21.7 dBFS  DC -0.000000  largest step 0.154  largest 2nd difference 0.0510
+      alert     420 ms  peak   -8.4 dBFS  RMS  -12.8 dBFS  DC -0.000000  largest step 0.164  largest 2nd difference 0.0574
+      stamp     320 ms  peak   -4.4 dBFS  RMS  -18.2 dBFS  DC +0.000000  largest step 0.101  largest 2nd difference 0.1185
+ok    test_sound_effects_are_clean (105 ms)
+      music   16 s loop at 11025 Hz  peak   -5.2 dBFS  RMS  -15.9 dBFS  DC +0.000000  seam step 0.05266 (inner max 0.12026)  render 275 ms
+ok    test_music_loop_is_seamless (386 ms)
+ok    test_renders_are_identical_every_time (115 ms)
+ok    test_sixteen_bit_conversion_does_not_clip (109 ms)
+
+== test_ui.gd
+ok    test_boot_title_and_a_new_career (217 ms)
+ok    test_a_case_played_through_the_screens (406 ms)
+ok    test_pause_settings_and_save_slots (285 ms)
+ok    test_keyboard_shortcuts_open_and_close_sheets (146 ms)
+ok    test_editor_round_trip_from_the_title (558 ms)
+ok    test_continue_and_a_career_to_its_ending (1501 ms)
+ok    test_input_events_alone_play_the_first_case (1117 ms)
+ok    test_sheets_drag_and_resize_with_the_mouse (218 ms)
+
+102 passed, 0 failed, 1550 checks, 16.6 s
+
+=== Windowed launch in the clone ===
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.40 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5070 Ti
+

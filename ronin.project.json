@@ -12,7 +12,7 @@
   "license": "MIT (code) + CC BY 4.0 (assets)",
   "roles": ["Godot engineer", "Narrative designer", "Puzzle designer", "Defensive security educator"],
   "status": "playable-slice",
-  "status_note": "Version 0.1.0, runs from source with Godot 4.5.1. Five campaign cases, a full career with reputation, ranks, offers, six endings and dismissal, a mission editor, saves and settings. The first case was played to its debrief by keyboard and mouse events alone in a test, and the capture tour plays the whole career through the screens' calls. 102 of 102 tests pass. Not yet playtested by people; no exported executables because the export templates are not installed.",
+  "status_note": "Version 0.1.0, runs from source with Godot 4.5.1. Five campaign cases, a full career with reputation, ranks, offers, six endings and dismissal, a mission editor, saves and settings. The first case was played to its debrief by keyboard and mouse events alone in a test, and the capture tour plays the whole career through the screens' calls. 102 of 102 tests pass, also in a fresh clone, which launched windowed without errors (docs/VERIFICATION.md). Not yet playtested by people; no exported executables because the export templates are not installed.",
   "working": [
     "QUIRE/OS desk: boot screen, title, eight movable sheets (terminal, mail and chat, evidence, timeline, report, cases, editor, field guide), status strip with case clock and deadline, toasts, e-ink refresh flash (tests/test_ui.gd, capture tour, screenshots 01-14)",
     "qsh terminal: 31 commands with pipes, redirection into home, history and Tab completion, each on fixture trees with normal and hostile arguments (tests/test_shell.gd, tests/test_isolation.gd)",
@@ -66,10 +66,10 @@
   "launch": "godot --path .",
   "test_command": "godot --headless --path . -s res://tests/run_tests.gd",
   "build": {
-    "ran": false,
-    "ok": false,
-    "command": "",
-    "artifact": null,
+    "ran": true,
+    "ok": true,
+    "command": "git archive --format=zip --prefix=ronin-zero-day-0.1.0/ -o \"../../builds/ronin-zero-day/ronin-zero-day-0.1.0-source.zip\" HEAD   (run in games/ronin-zero-day; a source archive: Godot export templates are not installed, so no executable was exported)",
+    "artifact": "builds/ronin-zero-day/ronin-zero-day-0.1.0-source.zip",
     "date": "2026-12-25"
   },
   "tests": {

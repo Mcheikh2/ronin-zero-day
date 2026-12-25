@@ -191,7 +191,8 @@ godot --headless --path . -s res://tests/run_tests.gd -- --only=shell,missions  
 
 The exit code is 0 when every test passes and 1 otherwise. Any engine error or warning printed during a
 test fails it. Last full run, 2026-12-25 on Windows 11: **102 passed, 0 failed, 1550 checks, 15.8 s**.
-The output is in [tests/last-run.txt](tests/last-run.txt).
+The output is in [tests/last-run.txt](tests/last-run.txt). Everything else that was checked (a fresh clone,
+mutation checks, the release archive) is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 The 14 suites cover text and ciphers, the virtual file system, every shell command on fixture trees, the
 isolation scan, missions (their solutions, evidence, wrong accusations, fictional addresses), branching,
